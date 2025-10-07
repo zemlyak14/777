@@ -1,0 +1,1437 @@
+{% extends "base.html" %}
+
+{% block title %}Тикеты{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">
+            <i class="fas fa-ticket-alt me-2"></i>Тикеты
+        </h1>
+        <div class="btn-toolbar mb-2 mb-md-0">
+            <div class="btn-group me-2">
+                <button class="btn btn-sm btn-outline-secondary" onclick="refreshTickets()">
+                    <i class="fas fa-sync-alt me-1"></i>Обновить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Статистика -->
+    <div class="row mb-3">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">Всего тикетов</div>
+                            <div class="h5 mb-0 font-weight-bold">{{ total_tickets }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-ticket-alt fa-2x text-white-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">Открытые</div>
+                            <div class="h5 mb-0 font-weight-bold">{{ open_tickets }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-unlock fa-2x text-white-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">Закрытые</div>
+                            <div class="h5 mb-0 font-weight-bold">{{ closed_tickets }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-lock fa-2x text-white-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">Поддержка</div>
+                            <div class="h5 mb-0 font-weight-bold">{{ support_tickets }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-headset fa-2x text-white-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Фильтры -->
+    <div class="card mb-3 filter-card">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="input-group">
+                        <span class="input-group-text bg-primary text-white">
+                            <i class="fas fa-search"></i>
+                        </span>
+                        <input type="text" class="form-control search-input" id="searchInput" placeholder="Поиск по теме или имени...">
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="input-group">
+                        <span class="input-group-text bg-success text-white">
+                            <i class="fas fa-toggle-on"></i>
+                        </span>
+                    <select class="form-select" id="statusFilter">
+                        <option value="">Все статусы</option>
+                        <option value="open">Открытые</option>
+                        <option value="closed">Закрытые</option>
+                    </select>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <div class="input-group">
+                        <span class="input-group-text bg-info text-white">
+                            <i class="fas fa-tag"></i>
+                        </span>
+                    <select class="form-select" id="typeFilter">
+                        <option value="">Все типы</option>
+                        <option value="support">Тикеты поддержки</option>
+                        <option value="suggestion">Предложения</option>
+                    </select>
+                    </div>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-primary filter-btn" onclick="applyFilters()">
+                        <i class="fas fa-filter"></i> Применить
+                    </button>
+                </div>
+                <div class="col-md-3">
+                    <button class="btn btn-outline-secondary" onclick="clearFilters()">
+                        <i class="fas fa-times"></i> Очистить
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Таблица тикетов -->
+    <div class="card tickets-table-card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover tickets-table" id="ticketsTable">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Пользователь</th>
+                            <th>Тема</th>
+                            <th>Статус</th>
+                            <th onclick="sortTable(4)" style="cursor: pointer;">
+                                Создан <i class="fas fa-sort" id="sortIcon4"></i>
+                            </th>
+                            <th onclick="sortTable(5)" style="cursor: pointer;">
+                                Обновлен <i class="fas fa-sort" id="sortIcon5"></i>
+                            </th>
+                            <th>Сообщений</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ticket in tickets %}
+                        <tr data-ticket-id="{{ ticket.id }}" data-ticket-number="{{ ticket.ticket_number }}" data-ticket-type="{{ ticket.ticket_type or 'support' }}" class="ticket-row">
+                            <td>
+                                {{ ticket.ticket_number }}
+                                <span class="new-ticket-badge" id="newTicketBadge_{{ ticket.id }}" style="display: none;">
+                                    <span class="badge bg-danger">Новый</span>
+                                </span>
+                            </td>
+                            <td>
+                                {% if ticket.user %}
+                                <div class="d-flex align-items-center">
+                                    <span class="me-2">{{ ticket.user.full_name }}</span>
+                                    <button class="btn btn-sm btn-outline-info user-details-btn" onclick="showUserDetailsModal({{ ticket.user.id }}, '{{ ticket.user.full_name }}', {{ ticket.user.telegram_id }})" title="Просмотреть пользователя">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                </div>
+                                {% else %}
+                                Неизвестный пользователь
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if ticket.ticket_type == 'suggestion' %}
+                                <span class="badge bg-info me-1">Предложение</span>
+                                {% endif %}
+                                {{ ticket.subject }}
+                            </td>
+                            <td>
+                                {% if ticket.status == 'open' %}
+                                <span class="badge bg-success">Открыт</span>
+                                {% else %}
+                                <span class="badge bg-secondary">Закрыт</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ ticket.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>{{ ticket.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                            <td>
+                                <span class="messages-count">{{ ticket.messages|length }}</span>
+                                <span class="new-messages-badge" id="newMessagesBadge_{{ ticket.id }}" style="display: none;">
+                                    <span class="new-count">0</span>
+                                </span>
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-primary" onclick="viewTicketDetails({{ ticket.id }})" title="Просмотреть">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                {% if ticket.status == 'open' %}
+                                <button class="btn btn-sm btn-success" onclick="replyToTicket({{ ticket.id }})" title="Ответить">
+                                    <i class="fas fa-reply"></i>
+                                </button>
+                                <button class="btn btn-sm btn-danger" onclick="closeTicket({{ ticket.id }})" title="Закрыть">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                                {% endif %}
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteTicket({{ ticket.id }})" title="Удалить тикет">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно деталей тикета -->
+<div class="modal fade" id="ticketDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Детали тикета</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="ticketDetailsContent">
+                <!-- Контент будет загружен динамически -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                <div id="ticketActionButtons">
+                    <!-- Кнопки действий будут добавлены динамически -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно ответа на тикет -->
+<div class="modal fade" id="replyTicketModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Ответ на тикет</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="replyTicketId" value="">
+                <div class="mb-3">
+                    <label for="replyMessage" class="form-label">Сообщение</label>
+                    <textarea class="form-control" id="replyMessage" rows="5" placeholder="Введите ваш ответ..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" onclick="sendReply()">Отправить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно закрытия тикета -->
+<div class="modal fade" id="closeTicketModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Закрытие тикета</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="closeTicketId" value="">
+                <p>Вы действительно хотите закрыть тикет?</p>
+                <div class="mb-3">
+                    <label for="closeMessage" class="form-label">Сообщение (необязательно)</label>
+                    <textarea class="form-control" id="closeMessage" rows="3" placeholder="Введите сообщение для пользователя..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-danger" onclick="confirmCloseTicket()">Закрыть тикет</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно удаления тикета -->
+<div class="modal fade" id="deleteTicketModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Удаление тикета</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="deleteTicketId" value="">
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Внимание!</strong> Это действие нельзя отменить. Тикет будет удален навсегда.
+                </div>
+                <p>Вы действительно хотите удалить этот тикет?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-danger" onclick="confirmDeleteTicket()">
+                    <i class="fas fa-trash me-1"></i>Удалить тикет
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно деталей пользователя -->
+<div class="modal fade" id="userDetailsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Информация о пользователе</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="userDetailsContent">
+                <!-- Контент будет загружен динамически -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                <button type="button" class="btn btn-primary" id="goToUserBtn">
+                    <i class="fas fa-external-link-alt me-1"></i>Перейти к пользователю
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentTicketId = null;
+
+// Функция для обновления таблицы тикетов в реальном времени
+function updateTicketsTable() {
+    fetch('/api/tickets')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const tbody = document.querySelector('#ticketsTable tbody');
+                if (tbody) {
+                    tbody.innerHTML = '';
+                    data.tickets.forEach(ticket => {
+                        const row = createTicketRow(ticket);
+                        tbody.appendChild(row);
+                    });
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Ошибка при обновлении таблицы тикетов:', error);
+        });
+}
+
+// Функция для создания строки тикета
+function createTicketRow(ticket) {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+        <td>
+            <a href="#" onclick="showUserDetailsModal(${ticket.user_id}, '${ticket.user_name}', 0)" class="user-link">
+                ${ticket.user_name}
+            </a>
+        </td>
+        <td>${ticket.subject}</td>
+        <td>
+            <span class="badge ${ticket.status === 'open' ? 'bg-success' : 'bg-secondary'}">
+                ${ticket.status === 'open' ? 'Открыт' : 'Закрыт'}
+            </span>
+        </td>
+        <td>
+            <span class="messages-count">${ticket.messages_count}</span>
+            ${ticket.new_messages_count > 0 ? `<span class="new-messages-badge">${ticket.new_messages_count}</span>` : ''}
+        </td>
+        <td>${new Date(ticket.created_at).toLocaleDateString()}</td>
+        <td>
+            <div class="btn-group" role="group">
+                <button type="button" class="btn btn-sm btn-primary" onclick="viewTicketDetails(${ticket.id})">
+                    <i class="fas fa-eye"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteTicket(${ticket.id})">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </td>
+    `;
+    return row;
+}
+
+// Функция для открытия вложений
+function openAttachment(url, type) {
+    if (type === 'photo') {
+        // Открываем фото в новом окне
+        window.open(url, '_blank');
+    } else {
+        // Для других типов файлов просто открываем ссылку
+        window.open(url, '_blank');
+    }
+}
+
+function viewTicketDetails(ticketId) {
+    currentTicketId = ticketId;
+    
+    // Скрываем метку "Новый" при просмотре тикета
+    if (typeof hideNewTicketBadge === 'function') {
+        hideNewTicketBadge(ticketId);
+    }
+    
+    fetch(`/api/ticket/${ticketId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const ticket = data.ticket;
+                const messages = data.messages;
+                
+                let content = `
+                    <div class="ticket-header mb-4">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body">
+                                <div class="row align-items-center">
+                                    <div class="col-md-8">
+                                        <h5 class="mb-2">
+                                            <i class="fas fa-ticket-alt me-2"></i>
+                                            Тикет #${ticket.ticket_number}
+                                        </h5>
+                                        <p class="mb-1"><strong>Тема:</strong> ${ticket.subject}</p>
+                                        <p class="mb-0">
+                                            <strong>Пользователь:</strong> 
+                                            <a href="#" onclick="showUserDetailsModal(${ticket.user_id}, '${ticket.user_name}', 0)" class="text-white text-decoration-underline">
+                                                ${ticket.user_name}
+                                            </a>
+                                        </p>
+                                    </div>
+                                    <div class="col-md-4 text-end">
+                                        <span class="badge ${ticket.status === 'open' ? 'bg-success' : 'bg-secondary'} fs-6">
+                                            <i class="fas ${ticket.status === 'open' ? 'fa-unlock' : 'fa-lock'} me-1"></i>
+                                            ${ticket.status === 'open' ? 'Открыт' : 'Закрыт'}
+                                        </span>
+                                        <div class="mt-2">
+                                            <small>
+                                                <i class="fas fa-calendar-plus me-1"></i>
+                                                ${new Date(ticket.created_at).toLocaleDateString()}
+                                            </small>
+                                        </div>
+                                    </div>
+                            </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ticket-messages">
+                        <h6 class="mb-3">
+                            <i class="fas fa-comments me-2"></i>
+                            Сообщения (${messages.length})
+                        </h6>
+                        <div class="messages-container">
+                `;
+                
+                messages.forEach(msg => {
+                    let messageClass = '';
+                    let senderName = '';
+                    
+                    if (msg.sender_type === 'user') {
+                        messageClass = 'user-message';
+                        senderName = 'Пользователь';
+                    } else if (msg.sender_type === 'admin') {
+                        messageClass = 'admin-message';
+                        senderName = 'Администратор';
+                    } else {
+                        messageClass = 'system-message';
+                        senderName = 'Система';
+                    }
+                    
+                    let attachmentHtml = '';
+                    if (msg.attachment_type) {
+                        const attachmentIcons = {
+                            'photo': '📷',
+                            'video': '🎥',
+                            'document': '📄'
+                        };
+                        const attachmentNames = {
+                            'photo': 'Фото',
+                            'video': 'Видео',
+                            'document': 'Документ'
+                        };
+                        
+                        if (msg.attachment_type === 'photo') {
+                            attachmentHtml = `
+                                <div class="message-attachment">
+                                    <div class="attachment-preview">
+                                        <img src="${msg.attachment_url}" alt="Фото" class="attachment-image" 
+                                             style="max-width: 300px; max-height: 300px; border-radius: 8px; margin-top: 10px; cursor: pointer;"
+                                             onclick="openAttachment('${msg.attachment_url}', 'photo')"
+                                             onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                                        <div class="attachment-fallback" style="display: none; padding: 10px; background: #f8f9fa; border-radius: 8px; margin-top: 10px;">
+                                            <p class="text-muted mb-2">Изображение недоступно для предварительного просмотра</p>
+                                            <a href="${msg.attachment_url}" target="_blank" class="btn btn-sm btn-primary">
+                                                ${attachmentIcons[msg.attachment_type]} Открыть изображение
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        } else {
+                            attachmentHtml = `
+                                <div class="message-attachment">
+                                    <div class="attachment-item">
+                                        <span class="attachment-icon">${attachmentIcons[msg.attachment_type]}</span>
+                                        <a href="${msg.attachment_url}" target="_blank" class="attachment-link">
+                                            ${attachmentNames[msg.attachment_type]}
+                                        </a>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                    }
+                    
+                    content += `
+                        <div class="message ${messageClass}">
+                            <div class="message-content">
+                                <div class="message-header">
+                                    ${senderName} • ${new Date(msg.created_at).toLocaleString()}
+                            </div>
+                                <div class="message-body">
+                                ${msg.message}
+                                    ${attachmentHtml}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                content += '</div></div>';
+                
+                document.getElementById('ticketDetailsContent').innerHTML = content;
+                
+                // Добавляем кнопки действий
+                let actionButtons = '';
+                if (ticket.status === 'open') {
+                    actionButtons = `
+                        <button type="button" class="btn btn-success" onclick="replyToTicket(${ticket.id})">
+                            <i class="fas fa-reply"></i> Ответить
+                        </button>
+                        <button type="button" class="btn btn-danger" onclick="closeTicket(${ticket.id})">
+                            <i class="fas fa-times"></i> Закрыть тикет
+                        </button>
+                    `;
+                }
+                document.getElementById('ticketActionButtons').innerHTML = actionButtons;
+                
+                // Показываем модальное окно
+                new bootstrap.Modal(document.getElementById('ticketDetailsModal')).show();
+            
+            // Отмечаем тикет как прочитанный
+            markTicketAsRead(ticketId);
+            } else {
+                showError('Ошибка при загрузке данных тикета');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showError('Произошла ошибка при загрузке данных тикета');
+        });
+}
+
+function replyToTicket(ticketId) {
+    // Скрываем модальное окно деталей тикета, если оно открыто
+    const detailsModal = bootstrap.Modal.getInstance(document.getElementById('ticketDetailsModal'));
+    if (detailsModal) {
+        detailsModal.hide();
+    }
+    
+    // Устанавливаем ID тикета для ответа
+    document.getElementById('replyTicketId').value = ticketId;
+    document.getElementById('replyMessage').value = '';
+    
+    // Показываем модальное окно ответа
+    new bootstrap.Modal(document.getElementById('replyTicketModal')).show();
+}
+
+function sendReply() {
+    const ticketId = document.getElementById('replyTicketId').value;
+    const message = document.getElementById('replyMessage').value.trim();
+    
+    if (!message) {
+        showError('Пожалуйста, введите сообщение');
+        return;
+    }
+    
+    fetch(`/api/ticket/${ticketId}/reply`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ message: message })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Закрываем модальное окно
+            const modal = bootstrap.Modal.getInstance(document.getElementById('replyTicketModal'));
+            if (modal) {
+                modal.hide();
+            }
+            
+            // Показываем сообщение об успехе
+            showSuccess('Ответ успешно отправлен');
+            
+            // Обновляем таблицу тикетов
+            setTimeout(() => {
+                refreshTickets();
+            }, 1000);
+        } else {
+            showError(`Ошибка: ${data.error || 'Неизвестная ошибка'}`);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showError('Произошла ошибка при отправке ответа');
+    });
+}
+
+function closeTicket(ticketId) {
+    // Скрываем модальное окно деталей тикета, если оно открыто
+    const detailsModal = bootstrap.Modal.getInstance(document.getElementById('ticketDetailsModal'));
+    if (detailsModal) {
+        detailsModal.hide();
+    }
+    
+    // Устанавливаем ID тикета для закрытия
+    document.getElementById('closeTicketId').value = ticketId;
+    document.getElementById('closeMessage').value = '';
+    
+    // Показываем модальное окно закрытия
+    new bootstrap.Modal(document.getElementById('closeTicketModal')).show();
+}
+
+function confirmCloseTicket() {
+    const ticketId = document.getElementById('closeTicketId').value;
+    const message = document.getElementById('closeMessage').value.trim();
+    
+    fetch(`/api/ticket/${ticketId}/close`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ message: message || null })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Закрываем модальное окно
+            const modal = bootstrap.Modal.getInstance(document.getElementById('closeTicketModal'));
+            if (modal) {
+                modal.hide();
+            }
+            
+            // Показываем сообщение об успехе
+            showSuccess('Тикет успешно закрыт');
+            
+            // Скрываем метку "Новый" при закрытии тикета
+            if (typeof hideNewTicketBadge === 'function') {
+                hideNewTicketBadge(ticketId);
+            }
+            
+            // Обновляем таблицу тикетов
+            setTimeout(() => {
+                refreshTickets();
+            }, 1000);
+        } else {
+            showError(`Ошибка: ${data.error || 'Неизвестная ошибка'}`);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showError('Произошла ошибка при закрытии тикета');
+    });
+}
+
+function refreshTickets() {
+    location.reload();
+}
+
+function applyFilters() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const statusFilter = document.getElementById('statusFilter').value;
+    const typeFilter = document.getElementById('typeFilter').value;
+    
+    const rows = document.querySelectorAll('#ticketsTable tbody tr');
+    
+    rows.forEach(row => {
+        const subject = row.cells[2].textContent.toLowerCase();
+        const userName = row.cells[1].textContent.toLowerCase();
+        const status = row.querySelector('td:nth-child(4) .badge').textContent.toLowerCase();
+        const ticketType = row.getAttribute('data-ticket-type') || 'support'; // По умолчанию считаем тикетом поддержки
+        
+        let show = true;
+        
+        // Поиск
+        if (search && !subject.includes(search) && !userName.includes(search)) {
+            show = false;
+        }
+        
+        // Фильтр статуса
+        if (statusFilter && statusFilter !== status.toLowerCase()) {
+            show = false;
+        }
+        
+        // Фильтр типа тикета
+        if (typeFilter && typeFilter !== ticketType) {
+            show = false;
+        }
+        
+        row.style.display = show ? '' : 'none';
+    });
+}
+
+function clearFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('typeFilter').value = '';
+    applyFilters();
+}
+
+function deleteTicket(ticketId) {
+    document.getElementById('deleteTicketId').value = ticketId;
+    new bootstrap.Modal(document.getElementById('deleteTicketModal')).show();
+}
+
+function confirmDeleteTicket() {
+    const ticketId = document.getElementById('deleteTicketId').value;
+    
+    fetch(`/api/ticket/${ticketId}/delete`, {
+        method: 'DELETE',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Закрываем модальное окно
+            const modal = bootstrap.Modal.getInstance(document.getElementById('deleteTicketModal'));
+            if (modal) {
+                modal.hide();
+            }
+            
+            // Показываем сообщение об успехе
+            showToast('Тикет успешно удален', 'success');
+            
+            // Обновляем таблицу тикетов
+            setTimeout(() => {
+                refreshTickets();
+            }, 1000);
+        } else {
+            showToast(`Ошибка: ${data.error || 'Неизвестная ошибка'}`, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showToast('Произошла ошибка при удалении тикета', 'error');
+    });
+}
+
+function showUserDetailsModal(userId, userName, telegramId) {
+    // Загружаем данные пользователя
+    fetch(`/api/user/${userId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const user = data.user;
+                let content = `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>ID:</strong> ${user.id}</p>
+                            <p><strong>Имя:</strong> ${user.full_name || 'Не указано'}</p>
+                            <p><strong>Telegram ID:</strong> ${user.telegram_id}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Монеты:</strong> <span class="badge bg-warning">${user.bonus_coins} 🪙</span></p>
+                            <p><strong>Рефералы:</strong> <span class="badge bg-info">${user.referrals_count || 0}</span></p>
+                            <p><strong>Дата регистрации:</strong> ${new Date(user.created_at).toLocaleString()}</p>
+                            <p><strong>Статус:</strong> <span class="badge bg-success">Активен</span></p>
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('userDetailsContent').innerHTML = content;
+                
+                // Настраиваем кнопку перехода к пользователю
+                const goToUserBtn = document.getElementById('goToUserBtn');
+                goToUserBtn.onclick = function() {
+                    window.location.href = `/users?open_user=${userId}`;
+                };
+                
+                // Показываем модальное окно
+                new bootstrap.Modal(document.getElementById('userDetailsModal')).show();
+            } else {
+                showToast('Ошибка при загрузке данных пользователя', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('Произошла ошибка при загрузке данных пользователя', 'error');
+    });
+}
+
+// Функция для просмотра деталей пользователя
+function viewUserDetails(userId) {
+    // Перенаправляем на страницу пользователей с открытием деталей пользователя
+    window.location.href = `/users?open_user=${userId}`;
+}
+
+// Применяем фильтры при вводе
+document.getElementById('searchInput').addEventListener('input', applyFilters);
+document.getElementById('statusFilter').addEventListener('change', applyFilters);
+document.getElementById('typeFilter').addEventListener('change', applyFilters);
+
+// Функция для обновления счетчиков новых сообщений
+function updateNewMessagesCount() {
+    fetch('/api/notifications/new-messages')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Скрываем все бейджи
+                document.querySelectorAll('.new-messages-badge').forEach(badge => {
+                    badge.style.display = 'none';
+                });
+                
+                // Показываем бейджи для тикетов с новыми сообщениями
+                data.tickets_with_new_messages.forEach(ticket => {
+                    const badge = document.getElementById(`newMessagesBadge_${ticket.ticket_id}`);
+                    if (badge) {
+                        const countElement = badge.querySelector('.new-count');
+                        countElement.textContent = ticket.new_messages_count;
+                        badge.style.display = 'inline-block';
+                    }
+                });
+                
+                // Обновляем счетчик в кнопке новых сообщений
+                if (typeof updateMessagesToggle === 'function') {
+                    updateMessagesToggle(data.total_new_messages);
+                }
+            }
+        })
+        .catch(error => {
+            console.error('Ошибка при получении новых сообщений:', error);
+        });
+}
+
+// Функция для отметки тикета как прочитанного
+function markTicketAsRead(ticketId) {
+    fetch(`/api/ticket/${ticketId}/mark-read`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Скрываем бейдж для этого тикета
+            const badge = document.getElementById(`newMessagesBadge_${ticketId}`);
+            if (badge) {
+                badge.style.display = 'none';
+            }
+            // Обновляем общий счетчик
+            updateNewMessagesCount();
+        }
+    })
+    .catch(error => {
+        console.error('Ошибка при отметке тикета как прочитанного:', error);
+    });
+}
+
+// Обновляем счетчики каждые 30 секунд
+setInterval(updateNewMessagesCount, 30000);
+
+// Обновляем при загрузке страницы
+document.addEventListener('DOMContentLoaded', function() {
+    updateNewMessagesCount();
+    
+    // Подключаемся к комнате тикета, если открыт конкретный тикет
+    const urlParams = new URLSearchParams(window.location.search);
+    const ticketId = urlParams.get('ticket_id');
+    if (ticketId && typeof joinTicket === 'function') {
+        joinTicket(ticketId);
+    }
+    
+    // Проверяем, нужно ли подсветить тикет
+    const highlightTicketId = sessionStorage.getItem('highlightTicket');
+    if (highlightTicketId) {
+        setTimeout(() => {
+            const ticketRow = document.querySelector(`tr[data-ticket-id="${highlightTicketId}"]`);
+            if (ticketRow) {
+                highlightNewElement(ticketRow.id || `ticket-${highlightTicketId}`, 'ticket');
+                // Прокручиваем к элементу
+                ticketRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            sessionStorage.removeItem('highlightTicket');
+        }, 1000);
+    }
+    
+    // Функция для обновления бейджа новых сообщений в тикете
+    function updateTicketNewMessagesBadge(ticketId) {
+        const badge = document.getElementById(`newMessagesBadge_${ticketId}`);
+        if (!badge) return;
+        
+        const countEl = badge.querySelector('.new-count');
+        if (!countEl) return;
+        
+        const currentCount = parseInt(countEl.textContent || '0', 10);
+        const newCount = currentCount + 1;
+        countEl.textContent = String(newCount);
+        badge.style.display = 'inline-block';
+        
+        // Подсвечиваем строку тикета
+        const ticketRow = document.querySelector(`tr[data-ticket-id="${ticketId}"]`);
+        if (ticketRow) {
+            ticketRow.classList.add('new-item-highlight');
+            setTimeout(() => ticketRow.classList.remove('new-item-highlight'), 5000);
+        }
+    }
+});
+
+// Функция сортировки таблицы
+let currentSortColumn = -1;
+let currentSortDirection = 'asc';
+
+function sortTable(columnIndex) {
+    const table = document.getElementById('ticketsTable');
+    const tbody = table.querySelector('tbody');
+    const rows = Array.from(tbody.querySelectorAll('tr'));
+    
+    // Определяем направление сортировки
+    if (currentSortColumn === columnIndex) {
+        currentSortDirection = currentSortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+        currentSortDirection = 'asc';
+    }
+    currentSortColumn = columnIndex;
+    
+    // Обновляем иконки сортировки
+    document.querySelectorAll('th i.fas').forEach(icon => {
+        icon.className = 'fas fa-sort';
+    });
+    
+    const sortIcon = document.getElementById(`sortIcon${columnIndex}`);
+    if (sortIcon) {
+        sortIcon.className = currentSortDirection === 'asc' ? 'fas fa-sort-up' : 'fas fa-sort-down';
+    }
+    
+    // Сортируем строки
+    rows.sort((a, b) => {
+        const aValue = a.cells[columnIndex].textContent.trim();
+        const bValue = b.cells[columnIndex].textContent.trim();
+        
+        // Для дат используем специальную сортировку
+        if (columnIndex === 4 || columnIndex === 5) { // Создан или Обновлен
+            const aDate = new Date(aValue);
+            const bDate = new Date(bValue);
+            return currentSortDirection === 'asc' ? aDate - bDate : bDate - aDate;
+        }
+        
+        // Для остальных колонок используем строковую сортировку
+        if (currentSortDirection === 'asc') {
+            return aValue.localeCompare(bValue);
+        } else {
+            return bValue.localeCompare(aValue);
+        }
+    });
+    
+    // Перестраиваем таблицу
+    rows.forEach(row => tbody.appendChild(row));
+}
+
+// Стили для сообщений и улучшенный дизайн
+document.head.insertAdjacentHTML('beforeend', `
+    <style>
+        /* Улучшенные стили для фильтров */
+        .filter-card {
+            background: #1e40af;
+            color: white;
+        }
+        
+        .filter-card .card-body {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 0.75rem;
+        }
+        
+        .search-input, .form-select {
+            height: 38px;
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+        }
+        
+        .form-select {
+            padding-right: 1.5rem;
+        }
+        
+        .search-input:focus {
+            border-color: #1e40af;
+            box-shadow: 0 0 0 0.2rem rgba(30, 64, 175, 0.25);
+        }
+        
+        .filter-btn {
+            background: #1e40af;
+            border: none;
+            transition: all 0.3s ease;
+            height: 38px;
+            padding: 0.375rem 0.75rem;
+            font-size: 0.875rem;
+        }
+        
+        .filter-btn:hover {
+            background: #1d4ed8;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn-outline-secondary {
+            height: 38px;
+            padding: 0.375rem 0.75rem;
+            font-size: 0.875rem;
+            border-color: white;
+            color: white;
+        }
+        
+        .btn-outline-secondary:hover {
+            background-color: white;
+            color: #1e40af;
+            border-color: white;
+        }
+        
+        /* Улучшенные стили для таблицы */
+        .tickets-table-card {
+            background: #0f766e;
+        }
+        
+        .tickets-table-card .card-body {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        
+        .tickets-table {
+            border-radius: 0.75rem;
+            overflow: hidden;
+        }
+        
+        .tickets-table thead th {
+            background: #1e40af;
+            color: white;
+            border: none;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .tickets-table tbody tr {
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+        
+        .tickets-table tbody tr:hover {
+            background: rgba(30, 64, 175, 0.1);
+            color: var(--text-primary);
+            transform: scale(1.005);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .tickets-table tbody tr:hover .badge {
+            background-color: var(--primary-color) !important;
+            color: white !important;
+        }
+        
+        /* Стили сообщений в стиле Telegram */
+        .messages-container {
+            max-height: 500px;
+            overflow-y: auto;
+            padding: 1rem;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 1rem;
+        }
+        
+        .message {
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: flex-start;
+        }
+        
+        .message.user-message {
+            justify-content: flex-end;
+        }
+        
+        .message.admin-message {
+            justify-content: flex-start;
+        }
+        
+        .message.system-message {
+            justify-content: center;
+        }
+        
+        .message-content {
+            max-width: 70%;
+            padding: 0.75rem 1rem;
+            border-radius: 1rem;
+            position: relative;
+            word-wrap: break-word;
+        }
+        
+        .user-message .message-content {
+            background: #1e40af;
+            color: white;
+            border-bottom-right-radius: 0.25rem;
+        }
+        
+        .admin-message .message-content {
+            background: #f1f5f9;
+            color: #0f172a;
+            border-bottom-left-radius: 0.25rem;
+        }
+        
+        .system-message .message-content {
+            background: #fef3c7;
+            color: #92400e;
+            border-radius: 1rem;
+            font-style: italic;
+            font-size: 0.875rem;
+            text-align: center;
+            max-width: 50%;
+        }
+        
+        .message-header {
+            font-size: 0.75rem;
+            margin-bottom: 0.25rem;
+            opacity: 0.8;
+        }
+        
+        .user-message .message-header {
+            text-align: right;
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        .admin-message .message-header {
+            text-align: left;
+            color: #64748b;
+        }
+        
+        .system-message .message-header {
+            text-align: center;
+            color: #92400e;
+        }
+        
+        .message-body {
+            line-height: 1.5;
+        }
+        
+        /* Темная тема */
+        [data-theme="dark"] .user-message .message-body {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+            color: white;
+        }
+        
+        [data-theme="dark"] .admin-message .message-body {
+            background: linear-gradient(135deg, #065f46 0%, #047857 100%);
+            color: white;
+        }
+        
+        [data-theme="dark"] .system-message .message-body {
+            background: linear-gradient(135deg, #92400e 0%, #b45309 100%);
+            color: white;
+        }
+        
+        [data-theme="dark"] .message-header {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        [data-theme="dark"] .messages-container {
+            background: rgba(0, 0, 0, 0.3);
+        }
+        
+        /* Анимации */
+        .message {
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Улучшенные стили для модальных окон */
+        .modal-content {
+            border-radius: 0.75rem;
+            border: none;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .modal-header {
+            background: #1e40af;
+            color: white;
+            border-radius: 0.75rem 0.75rem 0 0;
+            padding: 1rem 1.25rem;
+        }
+        
+        .modal-body {
+            padding: 1.25rem;
+        }
+        
+        .modal-footer {
+            background: rgba(0, 0, 0, 0.02);
+            border-radius: 0 0 0.75rem 0.75rem;
+            padding: 1rem 1.25rem;
+        }
+        
+        /* Улучшенные кнопки */
+        .btn {
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            padding: 0.375rem 0.75rem;
+            font-size: 0.875rem;
+        }
+        
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+        }
+        
+        .btn-primary {
+            background: #1e40af;
+            border: none;
+        }
+        
+        .btn-success {
+            background: #059669;
+            border: none;
+        }
+        
+        .btn-danger {
+            background: #dc2626;
+            border: none;
+        }
+        
+        /* Темная тема */
+        [data-theme="dark"] .tickets-table-card .card-body {
+            background: rgba(30, 41, 59, 0.95);
+        }
+        
+        [data-theme="dark"] .tickets-table {
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .tickets-table tbody tr {
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .tickets-table tbody tr:hover {
+            background: rgba(30, 64, 175, 0.2);
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .tickets-table tbody td {
+            border-color: #334155;
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .tickets-table tbody tr {
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .tickets-table {
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .tickets-table-card .card-body {
+            background: rgba(30, 41, 59, 0.95);
+        }
+        
+        [data-theme="dark"] .modal-content {
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .modal-header {
+            background-color: #0f172a;
+            color: #f8fafc;
+            border-bottom-color: #334155;
+        }
+        
+        [data-theme="dark"] .modal-footer {
+            background-color: #0f172a;
+            border-top-color: #334155;
+        }
+        
+        /* Темная тема для сообщений */
+        [data-theme="dark"] .messages-container {
+            background: rgba(0, 0, 0, 0.3);
+        }
+        
+        [data-theme="dark"] .admin-message .message-content {
+            background: #374151;
+            color: #f9fafb;
+        }
+        
+        [data-theme="dark"] .admin-message .message-header {
+            color: #9ca3af;
+        }
+        
+        [data-theme="dark"] .system-message .message-content {
+            background: #92400e;
+            color: #fef3c7;
+        }
+        
+        [data-theme="dark"] .system-message .message-header {
+            color: #fef3c7;
+        }
+        
+        /* Дополнительные градиенты */
+        .bg-gradient-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%) !important;
+        }
+        
+        .bg-gradient-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+        }
+        
+        .bg-gradient-warning {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+        }
+        
+        .bg-gradient-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
+        }
+        
+        .bg-gradient-info {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%) !important;
+        }
+        
+        /* Улучшенные бейджи */
+        .badge {
+            font-weight: 500;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.5rem;
+        }
+        
+        /* Анимация для кнопок действий */
+        .btn-sm {
+            transition: all 0.2s ease;
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+        }
+        
+        .btn-sm:hover {
+            transform: scale(1.05);
+        }
+        
+        .user-details-btn {
+            padding: 0.2rem 0.4rem;
+            font-size: 0.7rem;
+        }
+        
+        /* Стили для новых сообщений */
+        .new-messages-badge {
+            display: inline-block;
+            background: #dc2626;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            text-align: center;
+            line-height: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            margin-left: 0.5rem;
+        }
+        
+        /* Стили для новых тикетов */
+        .new-ticket-badge {
+            margin-left: 8px;
+        }
+        
+        .new-ticket-badge .badge {
+            font-size: 0.7rem;
+            padding: 0.25em 0.5em;
+        }
+        
+        .messages-count {
+            font-weight: 500;
+        }
+        
+        /* Стили для вложений */
+        .message-attachment {
+            margin-top: 0.5rem;
+            padding: 0.5rem;
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 0.5rem;
+            border-left: 3px solid var(--primary-color);
+        }
+        
+        .attachment-link {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .attachment-link:hover {
+            text-decoration: underline;
+        }
+        
+        [data-theme="dark"] .message-attachment {
+            background: rgba(255, 255, 255, 0.1);
+        }
+    </style>
+`);
+</script>
+{% endblock %}

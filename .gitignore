@@ -1,0 +1,36 @@
+# Системные файлы
+.bash_history
+.cursor-server/
+.vscode/
+
+# Временные файлы
+cookies.txt
+*.pyc
+__pycache__/
+*.log
+
+# Конфигурационные файлы сервера
+/etc/nginx/sites-available/
+/etc/letsencrypt/
+
+# База данных (если есть)
+*.db
+*.sqlite
+
+# Переменные окружения
+.env
+.env.local
+
+# Логи
+logs/
+*.log
+
+# Временные файлы Python
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/

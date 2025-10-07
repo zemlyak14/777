@@ -1,0 +1,20 @@
+[0;1;32m●[0m seavpn-admin.service - SeaVPN Admin Web Panel
+     Loaded: loaded (/etc/systemd/system/seavpn-admin.service; enabled; vendor preset: enabled)
+     Active: [0;1;32mactive (running)[0m since Tue 2025-09-09 09:48:47 MSK; 2s ago
+   Main PID: 344487 (python3)
+      Tasks: 1 (limit: 9443)
+     Memory: 68.9M
+        CPU: 767ms
+     CGroup: /system.slice/seavpn-admin.service
+             └─344487 /usr/bin/python3 /root/admin_web.py
+
+Sep 09 09:48:48 5448753-tx35556 seavpn-admin[344487]: VgrELnZU7Qs9TNAoAAAA: Sending packet OPEN data {'sid': 'VgrELnZU7Qs9TNAoAAAA', 'upgrades': [], 'pingTimeout': 60000, 'pingInterval': 25000, 'maxPayload': 1000000}
+Sep 09 09:48:48 5448753-tx35556 seavpn-admin[344487]: 2025-09-09 09:48:48,937 - engineio.server - INFO - VgrELnZU7Qs9TNAoAAAA: Sending packet OPEN data {'sid': 'VgrELnZU7Qs9TNAoAAAA', 'upgrades': [], 'pingTimeout': 60000, 'pingInterval': 25000, 'maxPayload': 1000000}
+Sep 09 09:48:48 5448753-tx35556 seavpn-admin[344487]: VgrELnZU7Qs9TNAoAAAA: Received request to upgrade to websocket
+Sep 09 09:48:48 5448753-tx35556 seavpn-admin[344487]: 2025-09-09 09:48:48,937 - engineio.server - INFO - VgrELnZU7Qs9TNAoAAAA: Received request to upgrade to websocket
+Sep 09 09:48:48 5448753-tx35556 seavpn-admin[344487]: VgrELnZU7Qs9TNAoAAAA: Upgrade to websocket successful
+Sep 09 09:48:48 5448753-tx35556 seavpn-admin[344487]: 2025-09-09 09:48:48,937 - engineio.server - INFO - VgrELnZU7Qs9TNAoAAAA: Upgrade to websocket successful
+Sep 09 09:48:48 5448753-tx35556 seavpn-admin[344487]: VgrELnZU7Qs9TNAoAAAA: Received packet MESSAGE data 0
+Sep 09 09:48:48 5448753-tx35556 seavpn-admin[344487]: 2025-09-09 09:48:48,968 - engineio.server - INFO - VgrELnZU7Qs9TNAoAAAA: Received packet MESSAGE data 0
+Sep 09 09:48:48 5448753-tx35556 seavpn-admin[344487]: VgrELnZU7Qs9TNAoAAAA: Sending packet MESSAGE data 0{"sid":"wJLK3xqwVoONlf2MAAAB"}
+Sep 09 09:48:48 5448753-tx35556 seavpn-admin[344487]: 2025-09-09 09:48:48,969 - engineio.server - INFO - VgrELnZU7Qs9TNAoAAAA: Sending packet MESSAGE data 0{"sid":"wJLK3xqwVoONlf2MAAAB"}

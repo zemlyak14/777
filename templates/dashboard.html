@@ -1,0 +1,970 @@
+{% extends "base.html" %}
+
+{% block title %}Дашборд - SeaVPN Админ-панель{% endblock %}
+
+{% block content %}
+
+<!-- Material Dashboard Statistics Cards -->
+    <div class="row mb-3">
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-icon primary">
+                <span class="material-icons">group</span>
+            </div>
+            <div class="card-body">
+                <div class="stat-title">Пользователи</div>
+                <div class="stat-value">{{ total_users }}</div>
+                <div class="stat-description">Общее количество регистраций</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-icon info">
+                <span class="material-icons">vpn_key</span>
+            </div>
+            <div class="card-body">
+                <div class="stat-title">Активные подписки</div>
+                <div class="stat-value">{{ active_subscriptions }}</div>
+                <div class="stat-description">Действующие на сейчас</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-icon warning">
+                <span class="material-icons">schedule</span>
+            </div>
+            <div class="card-body">
+                <div class="stat-title">Истекшие подписки</div>
+                <div class="stat-value">{{ expired_subscriptions }}</div>
+                <div class="stat-description">Требуют продления</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-3 col-md-6 mb-3">
+        <div class="stat-card">
+            <div class="stat-icon success">
+                <span class="material-icons">trending_up</span>
+            </div>
+            <div class="card-body">
+                <div class="stat-title">Процент активных</div>
+                <div class="stat-value">
+                            {% if total_users > 0 %}
+                                {{ "%.1f"|format(active_subscriptions / total_users * 100) }}%
+                            {% else %}
+                                0%
+                            {% endif %}
+                        </div>
+                <div class="stat-description">Доля активных от всех</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Material Dashboard Charts -->
+<div class="row mb-4" style="margin-top: 2rem;">
+    <div class="col-lg-4 mb-3">
+        <div class="chart-card">
+            <div class="chart-body">
+                <canvas id="userActivityChart" height="140"></canvas>
+            </div>
+            <div class="chart-header">
+                <h6 class="chart-title">Активность пользователей</h6>
+                <p class="chart-subtitle">По времени суток</p>
+                <div class="chart-period-buttons">
+                    <button class="period-btn active" data-period="day" onclick="changeChartPeriod('userActivity', 'day')">День</button>
+                    <button class="period-btn" data-period="week" onclick="changeChartPeriod('userActivity', 'week')">Неделя</button>
+                    <button class="period-btn" data-period="month" onclick="changeChartPeriod('userActivity', 'month')">Месяц</button>
+                    <button class="period-btn" data-period="3months" onclick="changeChartPeriod('userActivity', '3months')">3 месяца</button>
+                    <button class="period-btn" data-period="6months" onclick="changeChartPeriod('userActivity', '6months')">Полгода</button>
+                    <button class="period-btn" data-period="year" onclick="changeChartPeriod('userActivity', 'year')">Год</button>
+                    <button class="period-btn" data-period="all" onclick="changeChartPeriod('userActivity', 'all')">Все время</button>
+                </div>
+            </div>
+            <div class="chart-footer">
+                <i class="material-icons">schedule</i>
+                <span id="userActivityTime">обновлено только что</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4 mb-3">
+        <div class="chart-card">
+            <div class="chart-body">
+                <canvas id="registrationsChart" height="140"></canvas>
+            </div>
+            <div class="chart-header">
+                <h6 class="chart-title">График регистраций</h6>
+                <p class="chart-subtitle">(+12%) рост за последнюю неделю</p>
+                <div class="chart-period-buttons">
+                    <button class="period-btn active" data-period="day" onclick="changeChartPeriod('registrations', 'day')">День</button>
+                    <button class="period-btn" data-period="week" onclick="changeChartPeriod('registrations', 'week')">Неделя</button>
+                    <button class="period-btn" data-period="month" onclick="changeChartPeriod('registrations', 'month')">Месяц</button>
+                    <button class="period-btn" data-period="3months" onclick="changeChartPeriod('registrations', '3months')">3 месяца</button>
+                    <button class="period-btn" data-period="6months" onclick="changeChartPeriod('registrations', '6months')">Полгода</button>
+                    <button class="period-btn" data-period="year" onclick="changeChartPeriod('registrations', 'year')">Год</button>
+                    <button class="period-btn" data-period="all" onclick="changeChartPeriod('registrations', 'all')">Все время</button>
+                </div>
+            </div>
+            <div class="chart-footer">
+                <i class="material-icons">schedule</i>
+                <span id="registrationsTime">обновлено только что</span>
+                    </div>
+                    </div>
+                </div>
+    <div class="col-lg-4 mb-3">
+        <div class="chart-card">
+            <div class="chart-body">
+                <canvas id="purchasesChart" height="140"></canvas>
+            </div>
+            <div class="chart-header">
+                <h6 class="chart-title">График покупок ключей</h6>
+                <p class="chart-subtitle">Продажи подписок</p>
+                <div class="chart-period-buttons">
+                    <button class="period-btn active" data-period="day" onclick="changeChartPeriod('purchases', 'day')">День</button>
+                    <button class="period-btn" data-period="week" onclick="changeChartPeriod('purchases', 'week')">Неделя</button>
+                    <button class="period-btn" data-period="month" onclick="changeChartPeriod('purchases', 'month')">Месяц</button>
+                    <button class="period-btn" data-period="3months" onclick="changeChartPeriod('purchases', '3months')">3 месяца</button>
+                    <button class="period-btn" data-period="6months" onclick="changeChartPeriod('purchases', '6months')">Полгода</button>
+                    <button class="period-btn" data-period="year" onclick="changeChartPeriod('purchases', 'year')">Год</button>
+                    <button class="period-btn" data-period="all" onclick="changeChartPeriod('purchases', 'all')">Все время</button>
+                </div>
+            </div>
+            <div class="chart-footer">
+                <i class="material-icons">schedule</i>
+                <span id="purchasesTime">обновлено только что</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Последние пользователи и подписки -->
+<div class="row mb-3" style="margin-top: 3rem; margin-bottom: 6rem;">
+    <div class="col-lg-6 mb-3">
+        <div class="card dashboard-table-card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-users me-2"></i>Последние пользователи
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th class="small">ID</th>
+                                <th class="small">Имя</th>
+                                <th class="small">Дата регистрации</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in recent_users[:5] %}
+                            <tr>
+                                <td class="small">{{ user.telegram_id }}</td>
+                                <td class="small">{{ user.full_name }}</td>
+                                <td class="small">{{ user.created_at.strftime('%d.%m.%Y') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 mb-3">
+        <div class="card dashboard-table-card">
+            <div class="card-header">
+                <h6 class="card-title mb-0">
+                    <i class="fas fa-key me-2"></i>Последние подписки
+                </h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th class="small">ID</th>
+                                <th class="small">Имя</th>
+                                <th class="small">Тариф</th>
+                                <th class="small">Статус</th>
+                                <th class="small">Дата создания</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sub in recent_subscriptions[:5] %}
+                            <tr>
+                                <td class="small">{{ sub.id }}</td>
+                                <td class="small">{{ sub.user.full_name if sub.user else 'Неизвестно' }}</td>
+                                <td class="small">
+                                    {% if sub.plan == '1 month' or sub.plan == '1m' %}
+                                        <span class="status-badge" style="background-color: #1e40af; color: white;">1 Месяц</span>
+                                    {% elif sub.plan == '3 months' or sub.plan == '3m' %}
+                                        <span class="status-badge" style="background-color: #0284c7; color: white;">3 Месяца</span>
+                                    {% elif sub.plan == 'bonus' %}
+                                        <span class="status-badge" style="background-color: #d97706; color: white;">Бонус</span>
+                                    {% else %}
+                                        <span class="status-badge" style="background-color: #6b7280; color: white;">{{ sub.plan }}</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small">
+                                    {% if sub.status == 'active' %}
+                                        <span class="status-badge status-active">Активна</span>
+                                    {% else %}
+                                        <span class="status-badge status-expired">Истекла</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small">{{ sub.created_at.strftime('%d.%m.%Y') }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<script>
+// Альтернативная загрузка Chart.js если основная не сработала
+if (typeof Chart === 'undefined') {
+    console.log('Loading Chart.js alternative...');
+    const script = document.createElement('script');
+    script.src = 'https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js';
+    script.onload = function() {
+        console.log('Alternative Chart.js loaded');
+        initCharts();
+    };
+    document.head.appendChild(script);
+} else {
+    console.log('Chart.js already loaded');
+    initCharts();
+}
+
+function initCharts() {
+    console.log('Initializing charts...');
+    console.log('Chart.js available:', typeof Chart !== 'undefined');
+    
+    if (typeof Chart === 'undefined') {
+        console.error('Chart.js still not available!');
+        return;
+    }
+    
+    // Обновляем временные метки
+    updateTimestamps();
+    
+    // Загружаем реальные данные для всех графиков
+    loadChartData('userActivity', 'week');
+    loadChartData('registrations', 'week');
+    loadChartData('purchases', 'week');
+    
+    // 1. Активность пользователей (синий столбчатый график)
+    const userActivityCtx = document.getElementById('userActivityChart');
+    if (userActivityCtx) {
+        console.log('Creating user activity chart...');
+        try {
+            new Chart(userActivityCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'],
+                    datasets: [{
+                        data: [0, 0, 0, 0, 0, 0, 0], // Начальные данные, будут обновлены через API
+                        backgroundColor: 'rgba(255, 255, 255, 0.8)',
+                        borderColor: 'rgba(255, 255, 255, 0.9)',
+                        borderWidth: 1,
+                        borderRadius: 4,
+                        borderSkipped: false,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { 
+                            grid: { display: false },
+                            ticks: { color: 'rgba(255, 255, 255, 0.8)', font: { size: 12 } }
+                        },
+                        y: { 
+                            grid: { display: false },
+                            ticks: { color: 'rgba(255, 255, 255, 0.8)', font: { size: 12 } },
+                            max: 25
+                        }
+                    }
+                }
+            });
+            console.log('User activity chart created successfully');
+        } catch (e) {
+            console.error('User activity chart failed:', e);
+        }
+    }
+
+    // 2. График регистраций (зеленый линейный график)
+    const registrationsCtx = document.getElementById('registrationsChart');
+    if (registrationsCtx) {
+        console.log('Creating registrations chart...');
+        try {
+            new Chart(registrationsCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен'],
+                    datasets: [{
+                        data: [0, 0, 0, 0, 0, 0, 0, 0, 0], // Начальные данные, будут обновлены через API
+                        borderColor: 'rgba(255, 255, 255, 0.9)',
+                        backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 4,
+                        pointBackgroundColor: 'rgba(255, 255, 255, 0.9)',
+                        pointBorderColor: 'rgba(255, 255, 255, 1)',
+                        pointBorderWidth: 2,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { 
+                            grid: { display: false },
+                            ticks: { color: 'rgba(255, 255, 255, 0.8)', font: { size: 12 } }
+                        },
+                        y: { 
+                            grid: { display: false },
+                            ticks: { color: 'rgba(255, 255, 255, 0.8)', font: { size: 12 } },
+                            max: 10
+                        }
+                    }
+                }
+            });
+            console.log('Registrations chart created successfully');
+        } catch (e) {
+            console.error('Registrations chart failed:', e);
+        }
+    }
+
+    // 3. График покупок ключей (черный линейный график)
+    const purchasesCtx = document.getElementById('purchasesChart');
+    if (purchasesCtx) {
+        console.log('Creating purchases chart...');
+        try {
+            new Chart(purchasesCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен'],
+                    datasets: [{
+                        data: [0, 0, 0, 0, 0, 0, 0, 0, 0], // Начальные данные, будут обновлены через API
+                        borderColor: 'rgba(255, 255, 255, 0.9)',
+                        backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 4,
+                        pointBackgroundColor: 'rgba(255, 255, 255, 0.9)',
+                        pointBorderColor: 'rgba(255, 255, 255, 1)',
+                        pointBorderWidth: 2,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { 
+                            grid: { display: false },
+                            ticks: { color: 'rgba(255, 255, 255, 0.8)', font: { size: 12 } }
+                        },
+                        y: { 
+                            grid: { display: false },
+                            ticks: { color: 'rgba(255, 255, 255, 0.8)', font: { size: 12 } },
+                            max: 10
+                        }
+                    }
+                }
+            });
+            console.log('Purchases chart created successfully');
+        } catch (e) {
+            console.error('Purchases chart failed:', e);
+        }
+    }
+}
+
+// Функция для смены периода графика
+function changeChartPeriod(chartType, period) {
+    // Убираем активный класс со всех кнопок этого графика
+    const buttons = document.querySelectorAll(`[onclick*="changeChartPeriod('${chartType}'"]`);
+    buttons.forEach(btn => btn.classList.remove('active'));
+    
+    // Добавляем активный класс к нажатой кнопке
+    event.target.classList.add('active');
+    
+    // Загружаем новые данные для графика
+    loadChartData(chartType, period);
+    
+    // Обновляем временные метки
+    updateTimestamps();
+}
+
+// Функция для загрузки данных графика
+function loadChartData(chartType, period) {
+    fetch(`/api/charts/data?type=${chartType}&period=${period}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                updateChart(chartType, data.labels, data.data);
+            } else {
+                console.error('Ошибка загрузки данных:', data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Ошибка запроса:', error);
+        });
+}
+
+// Функция для обновления графика
+function updateChart(chartType, labels, data) {
+    let chartInstance = null;
+    
+    if (chartType === 'userActivity') {
+        chartInstance = Chart.getChart('userActivityChart');
+    } else if (chartType === 'registrations') {
+        chartInstance = Chart.getChart('registrationsChart');
+    } else if (chartType === 'purchases') {
+        chartInstance = Chart.getChart('purchasesChart');
+    }
+    
+    if (chartInstance) {
+        chartInstance.data.labels = labels;
+        chartInstance.data.datasets[0].data = data;
+        chartInstance.update();
+    }
+}
+
+// Функция для обновления временных меток
+function updateTimestamps() {
+    const now = new Date();
+    const timeString = now.toLocaleTimeString('ru-RU', { 
+        hour: '2-digit', 
+        minute: '2-digit' 
+    });
+    
+    // Обновляем временные метки с разными задержками
+    const userActivityTime = document.getElementById('userActivityTime');
+    const registrationsTime = document.getElementById('registrationsTime');
+    const purchasesTime = document.getElementById('purchasesTime');
+    
+    if (userActivityTime) {
+        userActivityTime.textContent = `обновлено в ${timeString}`;
+    }
+    
+    if (registrationsTime) {
+        const regTime = new Date(now.getTime() - 2 * 60000); // 2 минуты назад
+        registrationsTime.textContent = `обновлено в ${regTime.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+    
+    if (purchasesTime) {
+        const purTime = new Date(now.getTime() - 5 * 60000); // 5 минут назад
+        purchasesTime.textContent = `обновлено в ${purTime.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
+    }
+}
+
+// Добавляем улучшенные стили для дашборда и инициализируем графики
+document.head.insertAdjacentHTML('beforeend', `
+    <style>
+        /* Material look: светлые карточки, мягкие тени */
+        .stat-card {
+            background: #ffffff;
+            color: #1f2937;
+            border: 1px solid #eef2f7;
+            border-radius: 12px;
+            overflow: visible;
+            position: relative;
+            transition: all 0.25s ease;
+            box-shadow: 0 6px 18px rgba(0,0,0,.06);
+            padding: 1.5rem;
+        }
+        .stat-card:hover {
+            transform: translateY(-4px); 
+            box-shadow: 0 10px 24px rgba(0,0,0,.10); 
+        }
+        
+        .stat-icon {
+            position: absolute;
+            top: -15px;
+            left: 20px;
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,.15);
+            z-index: 10;
+        }
+        
+        .stat-icon.primary {
+            background: linear-gradient(135deg, #ff1744 0%, #d50000 100%);
+        }
+        
+        .stat-icon.info {
+            background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
+        }
+        
+        .stat-icon.warning {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+        }
+        
+        .stat-icon.success {
+            background: linear-gradient(135deg, #4caf50 0%, #2e7d32 100%);
+        }
+        
+        .stat-card:hover .stat-icon.primary {
+            background: #ff1744;
+            transform: scale(1.1);
+        }
+        
+        .stat-card:hover .stat-icon.info {
+            background: #2196f3;
+            transform: scale(1.1);
+        }
+        
+        .stat-card:hover .stat-icon.warning {
+            background: #ff9800;
+            transform: scale(1.1);
+        }
+        
+        .stat-card:hover .stat-icon.success {
+            background: #4caf50;
+            transform: scale(1.1);
+        }
+        
+        .stat-icon .material-icons {
+            color: white;
+            font-size: 24px;
+        }
+        
+        .stat-card .card-body {
+            position: relative;
+            z-index: 2;
+            margin-top: 20px;
+        }
+        
+        .stat-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #64748b;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin-bottom: 0.25rem;
+        }
+        
+        .stat-description {
+            font-size: 0.75rem;
+            color: #94a3b8;
+        }
+
+        /* Chart cards with protruding effect */
+        .chart-card {
+            background: #ffffff;
+            border: 1px solid #eef2f7;
+            border-radius: 12px;
+            box-shadow: 0 6px 18px rgba(0,0,0,.06);
+            transition: all 0.25s ease;
+            overflow: visible;
+            position: relative;
+            padding-top: 1.5rem;
+        }
+        
+        /* Цветные фоны для графиков с выезжающим эффектом сверху */
+        .chart-card:nth-child(1) .chart-body {
+            background: linear-gradient(135deg, #1A73E8 0%, #1976d2 100%);
+            border-radius: 8px;
+            margin: -2.25rem 1rem 1rem 1rem;
+            padding: 1rem;
+            position: relative;
+            z-index: 2;
+            box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3);
+        }
+        
+        .chart-card:nth-child(2) .chart-body {
+            background: linear-gradient(135deg, #43a047 0%, #2e7d32 100%);
+            border-radius: 8px;
+            margin: -2.25rem 1rem 1rem 1rem;
+            padding: 1rem;
+            position: relative;
+            z-index: 2;
+            box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
+        }
+        
+        .chart-card:nth-child(3) .chart-body {
+            background: linear-gradient(135deg, #1f2937 0%, #0b0f14 100%);
+            border-radius: 8px;
+            margin: -2.25rem 1rem 1rem 1rem;
+            padding: 1rem;
+            position: relative;
+            z-index: 2;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.35);
+        }
+        
+        .chart-card:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 12px 28px rgba(0,0,0,.15);
+        }
+        
+        .chart-header {
+            padding: 1.5rem 1.5rem 0.25rem 1.5rem;
+            background: #ffffff;
+        }
+        
+        .chart-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1f2937;
+            margin: 0 0 0.25rem 0;
+        }
+        
+        .chart-subtitle {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin: 0;
+        }
+        
+        .chart-body {
+            padding: 0.5rem 1.5rem 1.5rem 1.5rem;
+            position: relative;
+        }
+        
+        .chart-footer {
+            padding: 0.5rem 1.5rem 1.5rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+            color: #64748b;
+        }
+        
+        .chart-footer .material-icons {
+            font-size: 16px;
+        }
+        
+        /* Стили для кнопок периода */
+        .chart-period-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.25rem;
+            margin-top: 0.75rem;
+        }
+        
+        .period-btn {
+            padding: 0.25rem 0.5rem;
+            font-size: 0.7rem;
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            color: #64748b;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-weight: 400;
+        }
+        
+        .period-btn:hover {
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+        }
+        
+        .period-btn.active {
+            background: #1976d2;
+            color: white;
+            border-color: #1976d2;
+        }
+        
+        .period-btn.active:hover {
+            background: #1565c0;
+            border-color: #1565c0;
+        }
+        
+        /* Canvas styles */
+        canvas {
+            max-width: 100%;
+            height: auto !important;
+        }
+
+        .card { border: 1px solid #eef2f7; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.06); transition: all .25s ease; overflow: hidden; }
+        .card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,.10); }
+        .card-header { background: #ffffff; color: #1f2937; border-bottom: 1px solid #eef2f7; padding: 1rem 1.25rem; }
+        .card-title { font-weight: 700; margin: 0; }
+
+        /* Таблицы – светлые заголовки */
+        .table { border-radius: 8px; overflow: hidden; background: #fff; }
+        .table thead th { background: #f6f9fc; color: #64748b; border-bottom: 1px solid #eef2f7; font-weight: 700; font-size: .85rem; text-transform: uppercase; letter-spacing: .4px; }
+        .table tbody tr { transition: all .2s ease; }
+        .table tbody tr:hover { background: rgba(25,118,210,.06); transform: scale(1.002); }
+        
+        /* Small tables for dashboard */
+        .table-sm th, .table-sm td {
+            padding: 0.5rem 0.75rem;
+        }
+        
+        .table-sm .small {
+            font-size: 0.75rem;
+        }
+        
+        /* Одинаковая высота для таблиц на дашборде */
+        .dashboard-table-card {
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .dashboard-table-card .card-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .dashboard-table-card .table-responsive {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .dashboard-table-card .table {
+            flex: 1;
+        }
+        
+        /* Улучшенные бейджи */
+        .badge {
+            font-weight: 500;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.5rem;
+        }
+        
+        .badge.bg-primary {
+            background: #1e40af !important;
+            color: white !important;
+        }
+        
+        .badge.bg-success {
+            background: #059669 !important;
+            color: white !important;
+        }
+        
+        .badge.bg-secondary {
+            background: #6b7280 !important;
+            color: white !important;
+        }
+        
+        /* Улучшенные кнопки */
+        .btn {
+            border-radius: 0.75rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #3a86ff 0%, #8338ec 100%);
+            border: none;
+        }
+        
+        .btn-outline-primary {
+            border: 2px solid #1e40af;
+            color: #1e40af;
+        }
+        
+        .btn-outline-primary:hover {
+            background: #1e40af;
+            border-color: transparent;
+            color: white;
+        }
+        
+        .btn-outline-success {
+            border: 2px solid #059669;
+            color: #059669;
+        }
+        
+        .btn-outline-success:hover {
+            background: #059669;
+            border-color: transparent;
+            color: white;
+        }
+        
+        .btn-outline-warning {
+            border: 2px solid #d97706;
+            color: #d97706;
+        }
+        
+        .btn-outline-warning:hover {
+            background: #d97706;
+            border-color: transparent;
+            color: white;
+        }
+        
+        .btn-outline-info {
+            border: 2px solid #0284c7;
+            color: #0284c7;
+        }
+        
+        .btn-outline-info:hover {
+            background: #0284c7;
+            border-color: transparent;
+            color: white;
+        }
+        
+        /* Анимации для статистических карточек */
+        .stat-card {
+            animation: fadeInUp 0.6s ease-out;
+        }
+        
+        .stat-card:nth-child(1) { animation-delay: 0.1s; }
+        .stat-card:nth-child(2) { animation-delay: 0.2s; }
+        .stat-card:nth-child(3) { animation-delay: 0.3s; }
+        .stat-card:nth-child(4) { animation-delay: 0.4s; }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Улучшенный заголовок */
+        .border-bottom {
+            border-color: rgba(102, 126, 234, 0.2) !important;
+        }
+        
+        .h2 {
+            background: #1e40af;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 700;
+        }
+        
+        /* Темная тема */
+        [data-theme="dark"] .card {
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .card-header {
+            background-color: #0f172a;
+            color: #f8fafc;
+            border-bottom-color: #334155;
+        }
+        
+        [data-theme="dark"] .table {
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .table thead th {
+            background-color: #0f172a;
+            color: #f8fafc;
+            border-bottom-color: #334155;
+        }
+        
+        [data-theme="dark"] .table tbody tr {
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .table tbody tr:hover {
+            background: rgba(30, 64, 175, 0.2);
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .table tbody td {
+            border-color: #334155;
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .stat-card {
+            background: #0f172a;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .h2 {
+            background: #3b82f6;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+    </style>
+`);
+// Chart.js пресеты в стиле Material Dashboard
+const mdPrimary = '#e91e63';
+const mdInfo = '#1A73E8';
+const mdSuccess = '#4CAF50';
+const mdWarning = '#fb8c00';
+const mdError = '#F44335';
+const mdMuted = '#7b809a';
+
+function createLineChart(ctx, labels, data) {
+    return new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [{
+                data,
+                tension: 0.4,
+                borderColor: mdPrimary,
+                backgroundColor: 'rgba(233,30,99,0.15)',
+                fill: true,
+                pointRadius: 3,
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { grid: { display: false } },
+                y: { grid: { color: 'rgba(0,0,0,.06)' } }
+            }
+        }
+    });
+}
+
+function createDoughnut(ctx, labels, data) {
+    return new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels,
+            datasets: [{
+                data,
+                backgroundColor: [mdPrimary, mdSuccess, mdMuted],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            cutout: '60%',
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+}
+
+</script>
+{% endblock %}

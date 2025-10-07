@@ -1,0 +1,2137 @@
+{% extends "base.html" %}
+
+{% block title %}Пользователи{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">
+            <span class="material-icons me-2">group</span>Пользователи
+        </h1>
+        <div class="btn-toolbar mb-2 mb-md-0">
+            <div class="btn-group me-2">
+                <button class="btn btn-sm btn-outline-secondary" onclick="refreshUsers()">
+                    <i class="fas fa-sync-alt me-1"></i>Обновить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Material Dashboard Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card">
+                <div class="stat-icon primary">
+                    <span class="material-icons">group</span>
+                </div>
+                <div class="card-body">
+                    <div class="stat-title">Всего пользователей</div>
+                    <div class="stat-value">{{ total_users_count }}</div>
+                    <div class="stat-description">Общее количество регистраций</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card">
+                <div class="stat-icon success">
+                    <span class="material-icons">person_check</span>
+                </div>
+                <div class="card-body">
+                    <div class="stat-title">Активные пользователи</div>
+                    <div class="stat-value">{{ active_users }}</div>
+                    <div class="stat-description">С действующими подписками</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card">
+                <div class="stat-icon info">
+                    <span class="material-icons">person_add</span>
+                </div>
+                <div class="card-body">
+                    <div class="stat-title">Новые за 24ч</div>
+                    <div class="stat-value">{{ new_users_24h }}</div>
+                    <div class="stat-description">Зарегистрировались сегодня</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="stat-card">
+                <div class="stat-icon warning">
+                    <span class="material-icons">monetization_on</span>
+                </div>
+                <div class="card-body">
+                    <div class="stat-title">С монетами</div>
+                    <div class="stat-value">{{ users_with_coins }}</div>
+                    <div class="stat-description">Имеют бонусные монеты</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Фильтры -->
+    <div class="card mb-3 filter-card">
+        <div class="card-body">
+            <div class="d-flex align-items-center gap-2 flex-nowrap filter-toolbar">
+                <div class="flex-shrink-0" style="min-width: 280px;">
+                    <div class="input-group">
+                        <span class="input-group-text bg-primary text-white">
+                            <span class="material-icons">search</span>
+                        </span>
+                        <input type="text" class="form-control search-input" id="searchInput" placeholder="Поиск по имени или email...">
+                    </div>
+                </div>
+                <div class="flex-shrink-0" style="min-width: 200px;">
+                    <div class="input-group">
+                        <span class="input-group-text bg-success text-white">
+                            <span class="material-icons">toggle_on</span>
+                        </span>
+                        <select class="form-select" id="statusFilter">
+                            <option value="">Все статусы</option>
+                            <option value="active">Активные</option>
+                            <option value="inactive">Неактивные</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex-shrink-0" style="min-width: 240px;">
+                    <div class="input-group">
+                        <span class="input-group-text bg-info text-white">
+                            <span class="material-icons">credit_card</span>
+                        </span>
+                        <select class="form-select" id="subscriptionFilter">
+                            <option value="">Все подписки</option>
+                            <option value="has_subscription">С подпиской</option>
+                            <option value="no_subscription">Без подписки</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex-shrink-0" style="min-width: 160px;">
+                    <div class="input-group">
+                        <span class="input-group-text bg-secondary text-white">
+                            <span class="material-icons">format_list_numbered</span>
+                        </span>
+                        <select class="form-select" id="pageSizeSelect">
+                            <option value="50" {% if page_size == '50' %}selected{% endif %}>50</option>
+                            <option value="100" {% if page_size == '100' %}selected{% endif %}>100</option>
+                            <option value="200" {% if page_size == '200' %}selected{% endif %}>200</option>
+                            <option value="500" {% if page_size == '500' %}selected{% endif %}>500</option>
+                            <option value="all" {% if page_size == 'all' %}selected{% endif %}>Все</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex-shrink-0" style="min-width: 200px;">
+                    <div class="form-check ms-2">
+                        <input class="form-check-input" type="checkbox" id="favoritesOnly" {% if favorites_only %}checked{% endif %}>
+                        <label class="form-check-label" for="favoritesOnly">
+                            <span class="material-icons text-warning">star</span> Только избранные
+                        </label>
+                    </div>
+                </div>
+                <div class="flex-shrink-0">
+                    <button class="btn btn-primary filter-btn" onclick="applyFilters()">
+                        <span class="material-icons">filter_list</span> Применить
+                    </button>
+                </div>
+                <div class="flex-shrink-0">
+                    <button class="btn btn-outline-secondary" onclick="clearFilters()">
+                        <span class="material-icons">clear</span> Очистить
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Таблица пользователей -->
+    <div class="card users-table-card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover users-table" id="usersTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Имя</th>
+                            <th>Telegram ID</th>
+                            <th>Монеты</th>
+                            <th>Подписки</th>
+                            <th>Рефералы</th>
+                            <th>Дата регистрации</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr data-user-id="{{ user.id }}" {% if user.is_new %}class="new-user-row"{% endif %}>
+                            <td>{{ user.id }}</td>
+                            <td>
+                                <span class="favorite-star" data-user-id="{{ user.id }}" title="Избранный">
+                                    <i class="fa-star {% if user.is_favorite %}fas text-warning{% else %}far text-secondary{% endif %}"></i>
+                                </span>
+                                <span class="online-status-indicator" data-telegram-id="{{ user.telegram_id }}" title="Статус онлайн">
+                                    <i class="fas fa-circle text-secondary"></i>
+                                </span>
+                                {{ user.full_name or 'Не указано' }}
+                                {% if user.is_new %}
+                                    <span class="new-user-badge">Новый</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ user.telegram_id }}</td>
+                            <td>
+                                <span class="badge bg-warning coins-badge">{{ user.bonus_coins }} 🪙</span>
+                            </td>
+                            <td>
+                                {% set user_subscriptions = subscriptions|selectattr("user_id", "equalto", user.id)|selectattr("status", "equalto", "active")|list %}
+                                {% if user_subscriptions %}
+                                    <span class="badge bg-success">{{ user_subscriptions|length }} активных</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Нет подписок</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if user.referrals_count and user.referrals_count > 0 %}
+                                    <span class="badge bg-info">{{ user.referrals_count }} приглашенных</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">0</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ user.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-info" onclick="viewUserDetails({{ user.id }})" title="Детали">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-primary" onclick="viewUserSubscriptions({{ user.id }})" title="Подписки">
+                                    <i class="fas fa-list"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-success" onclick="viewUserReferrals({{ user.id }})" title="Рефералы">
+                                    <i class="fas fa-users"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-warning" onclick="viewUserTickets({{ user.id }}, {{ user.telegram_id }})" title="Тикеты">
+                                    <i class="fas fa-ticket-alt"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="deleteUser({{ user.id }}, '{{ user.full_name or user.telegram_id }}')" title="Удалить">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно деталей пользователя -->
+<div class="modal fade" id="userDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Детали пользователя</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="userDetailsContent">
+                <!-- Контент будет загружен динамически -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно подписок пользователя -->
+<div class="modal fade" id="userSubscriptionsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Подписки пользователя</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="userSubscriptionsContent">
+                <!-- Контент будет загружен динамически -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно продления подписок -->
+<div class="modal fade" id="extendSubscriptionModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Управление подписками</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="extendSubscriptionContent">
+                <!-- Контент будет загружен динамически -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно рефералов пользователя -->
+<div class="modal fade" id="userReferralsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Рефералы пользователя</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="userReferralsContent">
+                <!-- Контент будет загружен динамически -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно удаления пользователя -->
+<div class="modal fade" id="deleteUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Удаление пользователя</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы действительно хотите удалить пользователя <strong id="deleteUserName"></strong>?</p>
+                <p class="text-danger">Это действие нельзя отменить!</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-danger" onclick="confirmDeleteUser()">Удалить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно тикетов пользователя -->
+<div class="modal fade" id="userTicketsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Тикеты пользователя</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="userTicketsContent">
+                <!-- Контент будет загружен динамически -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно добавления подписки -->
+<div class="modal fade" id="addSubscriptionModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Добавление подписки</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addSubscriptionForm">
+                    <input type="hidden" id="subscriptionUserId" value="">
+                    
+                    <div class="mb-3">
+                        <label for="subscriptionPlan" class="form-label">Тариф</label>
+                        <select class="form-select" id="subscriptionPlan" required>
+                            <option value="test">Тестовый (1 день)</option>
+                            <option value="1m" selected>1 месяц</option>
+                            <option value="3m">3 месяца</option>
+                            <option value="bonus">Бонусный</option>
+                            <option value="custom">Произвольный</option>
+                        </select>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="subscriptionPlanName" class="form-label">Название тарифа</label>
+                        <input type="text" class="form-control" id="subscriptionPlanName" value="1 месяц" required>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="subscriptionDays" class="form-label">Количество дней</label>
+                        <input type="number" class="form-control" id="subscriptionDays" value="30" min="1" required>
+                    </div>
+                    
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="createInXUI" checked>
+                        <label class="form-check-label" for="createInXUI">
+                            Создать пользователя в 3xUI
+                        </label>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="button" class="btn btn-primary" id="confirmAddSubscriptionBtn" onclick="addSubscription()">Добавить</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно деталей подписки -->
+<div class="modal fade" id="subscriptionDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Детали подписки</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="subscriptionDetailsContent">
+                <!-- Контент будет загружен динамически -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentUserId = null;
+let currentUserCoins = 0;
+let userNavigationHistory = []; // История навигации по пользователям
+
+function viewUserDetails(userId, fromHistory = false) {
+    // Добавляем текущего пользователя в историю навигации (если не из истории)
+    console.log(`viewUserDetails: userId=${userId}, fromHistory=${fromHistory}, currentUserId=${currentUserId}`);
+    if (!fromHistory && currentUserId && currentUserId !== userId) {
+        userNavigationHistory.push(currentUserId);
+        console.log(`Добавлен в историю навигации: ${currentUserId}, история: ${userNavigationHistory}`);
+        // Ограничиваем историю 10 элементами
+        if (userNavigationHistory.length > 10) {
+            userNavigationHistory.shift();
+        }
+    } else if (!fromHistory && !currentUserId) {
+        console.log(`Первый пользователь, currentUserId был null`);
+    } else if (!fromHistory && currentUserId === userId) {
+        console.log(`Тот же пользователь, не добавляем в историю`);
+    }
+    
+    // Отмечаем пользователя как просмотренного
+    fetch(`/api/user/${userId}/mark-viewed`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    }).then(() => {
+        // Убираем подсветку с пользователя
+        const userRow = document.querySelector(`tr[data-user-id="${userId}"]`);
+        if (userRow) {
+            userRow.classList.remove('new-user-row');
+            const badge = userRow.querySelector('.new-user-badge');
+            if (badge) {
+                badge.remove();
+            }
+        }
+        
+        // Обновляем счетчик новых пользователей
+        const notificationElement = document.getElementById('usersNotification');
+        if (notificationElement) {
+            const currentCount = parseInt(notificationElement.textContent || '0');
+            const newCount = Math.max(0, currentCount - 1);
+            updateNotification('users', newCount);
+        }
+    });
+    
+    fetch(`/api/user/${userId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const user = data.user;
+                console.log(`Устанавливаем currentUserId: ${currentUserId} -> ${user.id}`);
+                currentUserId = user.id;
+                currentUserCoins = user.bonus_coins;
+                console.log(`Создание контента для пользователя ${user.id}, история навигации: ${userNavigationHistory}`);
+                const content = `
+                    ${userNavigationHistory.length > 0 ? `
+                        <div class="mb-3">
+                            <button class="btn btn-outline-secondary btn-sm" onclick="goBackToPreviousUser()">
+                                <i class="fas fa-arrow-left me-2"></i>Назад к предыдущему пользователю
+                            </button>
+                        </div>
+                    ` : ''}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Основная информация</h6>
+                            <p><strong>ID:</strong> ${user.id}</p>
+                            <p><strong>Имя:</strong> ${user.full_name || 'Не указано'}</p>
+                            <p><strong>Telegram ID:</strong> ${user.telegram_id}</p>
+                            <div class="mt-2">
+                                <button class="btn btn-primary btn-sm" onclick="showExtendSubscriptionModal(${user.id})">
+                                    <i class="fas fa-clock"></i> Продлить подписку
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Статистика</h6>
+                            <div class="d-flex align-items-center mb-2">
+                                <div class="me-2"><strong>Бонусные монеты:</strong></div>
+                                <div class="me-2"><span class="badge bg-warning" id="userCoinsDisplay">${user.bonus_coins} 🪙</span></div>
+                                <button class="btn btn-sm btn-outline-success ms-2" onclick="showAddCoinsForm(${user.id}, ${user.bonus_coins})" title="Начислить монеты">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger ms-2" onclick="showRemoveCoinsForm(${user.id}, ${user.bonus_coins})" title="Списать монеты">
+                                    <i class="fas fa-minus"></i>
+                                </button>
+                            </div>
+                            <div id="addCoinsForm" style="display: none;" class="mb-3 p-2 border rounded">
+                                <div class="mb-2"><strong>Начисление монет</strong></div>
+                                <div class="input-group mb-2">
+                                    <input type="number" class="form-control form-control-sm" id="coinsAmount" placeholder="Количество монет" min="1" style="height: 30px;">
+                                    <button class="btn btn-success btn-sm" onclick="addCoinsToUser()" style="height: 30px; padding: 0.25rem 0.5rem;">Начислить</button>
+                                </div>
+                                <div class="mb-2">
+                                    <input type="text" class="form-control form-control-sm" id="coinsComment" placeholder="Комментарий (необязательно)" style="height: 30px;">
+                                    <small class="text-muted">Комментарий будет отправлен пользователю в уведомлении</small>
+                                </div>
+                                <small class="text-muted">Текущий баланс: <span id="currentCoinsBalance">0</span> 🪙</small>
+                            </div>
+                            <div id="removeCoinsForm" style="display: none;" class="mb-3 p-2 border rounded">
+                                <div class="mb-2"><strong>Списание монет</strong></div>
+                                <div class="input-group mb-2">
+                                    <input type="number" class="form-control form-control-sm" id="removeCoinsAmount" placeholder="Количество монет" min="1" style="height: 30px;">
+                                    <button class="btn btn-danger btn-sm" onclick="removeCoinsFromUser()" style="height: 30px; padding: 0.25rem 0.5rem;">Списать</button>
+                                </div>
+                                <div class="mb-2">
+                                    <input type="text" class="form-control form-control-sm" id="removeCoinsComment" placeholder="Комментарий (необязательно)" style="height: 30px;">
+                                    <small class="text-muted">Комментарий будет записан в историю</small>
+                                </div>
+                                <small class="text-muted">Текущий баланс: <span id="currentRemoveCoinsBalance">0</span> 🪙</small>
+                            </div>
+                            <p><strong>Реферальный код:</strong> <code>${user.referral_code}</code></p>
+                            <p><strong>Приглашен от:</strong> ${user.referred_by || 'Нет'}</p>
+                            <p><strong>Количество рефералов:</strong> <span class="badge bg-info">${user.referrals_count || 0} приглашенных</span></p>
+                            <p><strong>Первая покупка:</strong> ${user.has_made_first_purchase ? 'Да' : 'Нет'}</p>
+                            <p><strong>Дата регистрации:</strong> ${new Date(user.created_at).toLocaleString()}</p>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="row">
+                        <div class="col-12">
+                            <h6>Статистика использования</h6>
+                            <div id="usageStatsContent">
+                                <div class="text-center">
+                                    <div class="spinner-border spinner-border-sm" role="status">
+                                        <span class="visually-hidden">Загрузка...</span>
+                                    </div>
+                                    <span class="ms-2">Загрузка статистики...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="text-center">
+                        <button class="btn btn-outline-primary" onclick="showUserHistory(${user.id})">
+                            <i class="fas fa-history me-2"></i>История ↓
+                        </button>
+                    </div>
+                    <div id="userHistory" style="display: none; margin-top: 20px;">
+                        <!-- История будет загружена здесь -->
+                    </div>
+                `;
+                document.getElementById('userDetailsContent').innerHTML = content;
+                new bootstrap.Modal(document.getElementById('userDetailsModal')).show();
+                
+                // Загружаем статистику использования
+                loadUserUsageStats(userId);
+            } else {
+                alert('Ошибка при загрузке данных пользователя');
+            }
+        });
+}
+
+function viewUserSubscriptions(userId) {
+    fetch(`/api/user/${userId}/subscriptions`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const subscriptions = data.subscriptions;
+                console.log('Subscriptions data:', subscriptions); // Отладочная информация
+                let content = '<h6>Подписки пользователя</h6>';
+                
+                if (subscriptions.length > 0) {
+                    content += `
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>План</th>
+                                        <th>Статус</th>
+                                        <th>Действует до</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    subscriptions.forEach(sub => {
+                        console.log('Processing subscription:', sub); // Отладочная информация
+                        // Парсим дату из формата dd.mm.yyyy HH:MM
+                        let expiresDate = null;
+                        let daysLeft = 0;
+                        let dateDisplay = 'Не указана';
+                        
+                        if (sub.expires_at) {
+                            try {
+                                // Парсим дату из формата dd.mm.yyyy HH:MM
+                                const [datePart, timePart] = sub.expires_at.split(' ');
+                                const [day, month, year] = datePart.split('.');
+                                const [hour, minute] = timePart.split(':');
+                                
+                                expiresDate = new Date(year, month - 1, day, hour, minute);
+                                daysLeft = Math.ceil((expiresDate - new Date()) / (1000 * 60 * 60 * 24));
+                                
+                                if (daysLeft > 0) {
+                                    dateDisplay = `${expiresDate.toLocaleDateString()} (${daysLeft} дн.)`;
+                                } else if (daysLeft === 0) {
+                                    dateDisplay = `${expiresDate.toLocaleDateString()} (истекает сегодня)`;
+                                } else {
+                                    dateDisplay = `${expiresDate.toLocaleDateString()} (истекла)`;
+                                }
+                            } catch (e) {
+                                dateDisplay = sub.expires_at;
+                            }
+                        }
+                        
+                        const statusBadge = sub.status === 'active' ? 
+                            `<span class="badge bg-success">Активна</span>` : 
+                            `<span class="badge bg-secondary">${sub.status}</span>`;
+                        
+                        content += `
+                            <tr>
+                                <td>${sub.id}</td>
+                                <td>
+                                    <div><strong>${sub.plan_name}</strong></div>
+                                    <small class="text-muted">${sub.unique_name || 'Не указано'}</small>
+                                </td>
+                                <td>${statusBadge}</td>
+                                <td>${dateDisplay}</td>
+                                <td>
+                                    <button class="btn btn-sm btn-outline-info" onclick="viewSubscriptionDetails(${sub.id})" title="Просмотр">
+                                        <i class="fas fa-eye"></i>
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="deleteSubscription(${sub.id}, '${sub.plan_name}')" title="Удалить">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    
+                    content += '</tbody></table></div>';
+                } else {
+                    content += '<p class="text-muted">У пользователя нет подписок</p>';
+                }
+                
+                document.getElementById('userSubscriptionsContent').innerHTML = content;
+                new bootstrap.Modal(document.getElementById('userSubscriptionsModal')).show();
+            } else {
+                alert('Ошибка при загрузке подписок пользователя');
+            }
+        });
+}
+
+function deleteUser(userId, userName) {
+    currentUserId = userId;
+    document.getElementById('deleteUserName').textContent = userName;
+    new bootstrap.Modal(document.getElementById('deleteUserModal')).show();
+}
+
+function confirmDeleteUser() {
+    if (!currentUserId) return;
+    
+    fetch(`/api/user/${currentUserId}/delete`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Пользователь успешно удален');
+            location.reload();
+        } else {
+            alert('Ошибка при удалении: ' + data.message);
+        }
+    })
+    .catch(error => {
+        alert('Ошибка при удалении пользователя');
+    });
+}
+
+        let isDeleting = false;
+        
+        function deleteSubscription(subscriptionId, planName) {
+            if (isDeleting) {
+                alert('⏳ Удаление уже выполняется, подождите...');
+                return;
+            }
+            
+            if (confirm(`Вы уверены, что хотите удалить подписку "${planName}"?\n\n⚠️ ВНИМАНИЕ: Подписка будет удалена как из базы данных, так и из 3xUI!`)) {
+                isDeleting = true;
+                
+                fetch(`/api/subscription/${subscriptionId}/delete`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    isDeleting = false;
+                    if (data.success) {
+                        alert('✅ ' + data.message);
+                        // Закрываем модальное окно и обновляем страницу
+                        const modal = bootstrap.Modal.getInstance(document.getElementById('userSubscriptionsModal'));
+                        if (modal) modal.hide();
+                        location.reload();
+                    } else {
+                        alert('❌ Ошибка: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    isDeleting = false;
+                    console.error('Error:', error);
+                    alert('❌ Произошла ошибка при удалении подписки');
+                });
+            }
+        }
+
+function viewUserReferrals(userId) {
+    fetch(`/api/user/${userId}/referrals`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const referrals = data.referrals;
+                const user = data.user;
+                let content = `<h6>Рефералы пользователя ${user.full_name || user.telegram_id}</h6>`;
+                content += `<p><strong>Реферальный код:</strong> <code>${user.referral_code}</code></p>`;
+                
+                if (referrals.length > 0) {
+                    content += `
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Имя</th>
+                                        <th>Telegram ID</th>
+                                        <th>Email</th>
+                                        <th>Монеты</th>
+                                        <th>Первая покупка</th>
+                                        <th>Дата регистрации</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    referrals.forEach(ref => {
+                        const purchaseBadge = ref.has_made_first_purchase ? 
+                            `<span class="badge bg-success">Да</span>` : 
+                            `<span class="badge bg-secondary">Нет</span>`;
+                        
+                        content += `
+                            <tr>
+                                <td>${ref.id}</td>
+                                <td>${ref.full_name || 'Не указано'}</td>
+                                <td>${ref.telegram_id}</td>
+                                <td>${ref.email || 'Не указан'}</td>
+                                <td><span class="badge bg-warning">${ref.bonus_coins} 🪙</span></td>
+                                <td>${purchaseBadge}</td>
+                                <td>${ref.created_at}</td>
+                            </tr>
+                        `;
+                    });
+                    
+                    content += '</tbody></table></div>';
+                } else {
+                    content += '<p class="text-muted">У пользователя пока нет рефералов</p>';
+                }
+                
+                document.getElementById('userReferralsContent').innerHTML = content;
+                new bootstrap.Modal(document.getElementById('userReferralsModal')).show();
+            } else {
+                alert('Ошибка при загрузке рефералов пользователя');
+            }
+        });
+}
+
+function refreshUsers() {
+    location.reload();
+}
+
+function goBackToPreviousUser() {
+    console.log(`goBackToPreviousUser: история навигации: ${userNavigationHistory}`);
+    if (userNavigationHistory.length > 0) {
+        const previousUserId = userNavigationHistory.pop(); // Убираем последнего из истории
+        console.log(`Возвращаемся к пользователю: ${previousUserId}`);
+        viewUserDetails(previousUserId, true); // Открываем предыдущего пользователя
+    } else {
+        console.log('История навигации пуста');
+    }
+}
+
+function showAddSubscriptionModal(userId) {
+    // Скрываем модальное окно деталей пользователя
+    const userDetailsModal = bootstrap.Modal.getInstance(document.getElementById('userDetailsModal'));
+    if (userDetailsModal) {
+        userDetailsModal.hide();
+    }
+    
+    // Устанавливаем ID пользователя в скрытое поле
+    document.getElementById('subscriptionUserId').value = userId;
+    
+    // Устанавливаем значения по умолчанию для формы
+    document.getElementById('subscriptionPlan').value = '1m';
+    document.getElementById('subscriptionPlanName').value = '1 месяц';
+    document.getElementById('subscriptionDays').value = '30';
+    document.getElementById('createInXUI').checked = true;
+    
+    // Показываем модальное окно добавления подписки
+    const addSubscriptionModal = new bootstrap.Modal(document.getElementById('addSubscriptionModal'));
+    addSubscriptionModal.show();
+}
+
+function addSubscription() {
+    const userId = document.getElementById('subscriptionUserId').value;
+    const plan = document.getElementById('subscriptionPlan').value;
+    const planName = document.getElementById('subscriptionPlanName').value;
+    const days = parseInt(document.getElementById('subscriptionDays').value);
+    const createInXUI = document.getElementById('createInXUI').checked;
+    
+    if (!userId || !plan || !planName || !days || days <= 0) {
+        showToast('Пожалуйста, заполните все поля корректно', 'error');
+        return;
+    }
+    
+    // Отправляем запрос на создание подписки
+    fetch(`/api/user/${userId}/add_subscription`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            plan: plan,
+            plan_name: planName,
+            days: days,
+            create_in_xui: createInXUI
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Закрываем модальное окно
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addSubscriptionModal'));
+            if (modal) {
+                modal.hide();
+            }
+            
+            showSuccess(`Подписка успешно добавлена`);
+            
+            // Обновляем таблицу пользователей
+            setTimeout(() => {
+                refreshUsers();
+            }, 1000);
+        } else {
+            showError(`Ошибка: ${data.error || 'Неизвестная ошибка'}`);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showError('Произошла ошибка при добавлении подписки');
+    });
+}
+
+function showAddCoinsForm(userId, currentCoins) {
+    document.getElementById('addCoinsForm').style.display = 'block';
+    document.getElementById('removeCoinsForm').style.display = 'none';
+    document.getElementById('currentCoinsBalance').textContent = currentCoins;
+    currentUserId = userId;
+    currentUserCoins = currentCoins;
+}
+
+function showRemoveCoinsForm(userId, currentCoins) {
+    document.getElementById('removeCoinsForm').style.display = 'block';
+    document.getElementById('addCoinsForm').style.display = 'none';
+    document.getElementById('currentRemoveCoinsBalance').textContent = currentCoins;
+    currentUserId = userId;
+    currentUserCoins = currentCoins;
+}
+
+function showExtendSubscriptionModal(userId) {
+    fetch(`/api/user/${userId}/subscriptions`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const subscriptions = data.subscriptions;
+                let content = '<h6>Управление подписками</h6>';
+                
+                if (subscriptions.length > 0) {
+                    content += `
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>План</th>
+                                        <th>Статус</th>
+                                        <th>Действует до</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    subscriptions.forEach(sub => {
+                        let expiresDate = null;
+                        let daysLeft = 0;
+                        let dateDisplay = 'Не указана';
+                        
+                        if (sub.expires_at) {
+                            try {
+                                const [datePart, timePart] = sub.expires_at.split(' ');
+                                const [day, month, year] = datePart.split('.');
+                                const [hour, minute] = timePart.split(':');
+                                
+                                expiresDate = new Date(year, month - 1, day, hour, minute);
+                                daysLeft = Math.ceil((expiresDate - new Date()) / (1000 * 60 * 60 * 24));
+                                
+                                if (daysLeft > 0) {
+                                    dateDisplay = `${sub.expires_at} (осталось ${daysLeft} дн.)`;
+                                } else {
+                                    dateDisplay = `${sub.expires_at} (истекла)`;
+                                }
+                            } catch (e) {
+                                dateDisplay = sub.expires_at;
+                            }
+                        }
+                        
+                        const statusClass = sub.status === 'active' ? 'bg-success' : 'bg-secondary';
+                        
+                        content += `
+                            <tr>
+                                <td>${sub.id}</td>
+                                <td>${sub.plan_name || sub.plan}</td>
+                                <td><span class="badge ${statusClass}">${sub.status}</span></td>
+                                <td>${dateDisplay}</td>
+                                <td>
+                                    <div class="row g-2">
+                                        <div class="col-6">
+                                            <div class="input-group input-group-sm">
+                                                <input type="number" class="form-control form-control-sm" id="addDays_${sub.id}" placeholder="Дни" min="1" style="height: 30px;">
+                                                <button class="btn btn-outline-success btn-sm" onclick="extendSubscription(${sub.id}, parseInt(document.getElementById('addDays_${sub.id}').value || 0))" style="height: 30px; padding: 0.25rem 0.5rem;" title="Добавить дни">
+                                                    <i class="fas fa-plus"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <div class="input-group input-group-sm">
+                                                <input type="number" class="form-control form-control-sm" id="removeDays_${sub.id}" placeholder="Дни" min="1" style="height: 30px;">
+                                                <button class="btn btn-outline-danger btn-sm" onclick="extendSubscription(${sub.id}, -parseInt(document.getElementById('removeDays_${sub.id}').value || 0))" style="height: 30px; padding: 0.25rem 0.5rem;" title="Удалить дни">
+                                                    <i class="fas fa-minus"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    
+                    content += `
+                                </tbody>
+                            </table>
+                        </div>
+                    `;
+                } else {
+                    content = '<p class="text-muted">У пользователя нет подписок</p>';
+                }
+                
+                document.getElementById('extendSubscriptionContent').innerHTML = content;
+                const extendModal = new bootstrap.Modal(document.getElementById('extendSubscriptionModal'));
+                extendModal.show();
+            } else {
+                alert('Ошибка при загрузке подписок');
+            }
+        });
+}
+
+function addCoinsToUser() {
+    const coinsAmount = parseInt(document.getElementById('coinsAmount').value);
+    const comment = document.getElementById('coinsComment').value.trim();
+    
+    if (!coinsAmount || coinsAmount <= 0) {
+        showError('Пожалуйста, введите положительное количество монет');
+        return;
+    }
+    
+    fetch(`/api/user/${currentUserId}/add_coins`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+            coins: coinsAmount,
+            comment: comment || null
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Обновляем отображение монет
+            document.getElementById('userCoinsDisplay').textContent = `${data.new_balance} 🪙`;
+            document.getElementById('currentCoinsBalance').textContent = data.new_balance;
+            
+            // Скрываем форму
+            document.getElementById('addCoinsForm').style.display = 'none';
+            
+            // Сбрасываем поля ввода
+            document.getElementById('coinsAmount').value = '';
+            document.getElementById('coinsComment').value = '';
+            
+            // Обновляем текущее значение монет
+            currentUserCoins = data.new_balance;
+            
+            // Показываем сообщение об успехе
+            showSuccess(data.message);
+            
+            // Обновляем отображение монет в таблице пользователей (если пользователь есть в таблице)
+            const userRow = document.querySelector(`#usersTable tr[data-user-id="${currentUserId}"]`);
+            if (userRow) {
+                const coinsBadge = userRow.querySelector('.coins-badge');
+                if (coinsBadge) {
+                    coinsBadge.textContent = `${data.new_balance} 🪙`;
+                }
+            }
+        } else {
+            showError('Ошибка: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showError('Произошла ошибка при начислении монет');
+    });
+}
+
+function removeCoinsFromUser() {
+    const coinsAmount = parseInt(document.getElementById('removeCoinsAmount').value);
+    const comment = document.getElementById('removeCoinsComment').value.trim();
+    
+    if (!coinsAmount || coinsAmount <= 0) {
+        showError('Пожалуйста, введите положительное количество монет');
+        return;
+    }
+    
+    if (coinsAmount > currentUserCoins) {
+        showError('Недостаточно монет для списания');
+        return;
+    }
+    
+    fetch(`/api/user/${currentUserId}/remove_coins`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ 
+            coins: coinsAmount,
+            comment: comment || null
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Обновляем отображение монет
+            document.getElementById('userCoinsDisplay').textContent = `${data.new_balance} 🪙`;
+            document.getElementById('currentRemoveCoinsBalance').textContent = data.new_balance;
+            
+            // Скрываем форму
+            document.getElementById('removeCoinsForm').style.display = 'none';
+            
+            // Сбрасываем поля ввода
+            document.getElementById('removeCoinsAmount').value = '';
+            document.getElementById('removeCoinsComment').value = '';
+            
+            // Обновляем текущее значение монет
+            currentUserCoins = data.new_balance;
+            
+            // Показываем сообщение об успехе
+            showSuccess(data.message);
+            
+            // Обновляем отображение монет в таблице пользователей
+            const userRow = document.querySelector(`#usersTable tr[data-user-id="${currentUserId}"]`);
+            if (userRow) {
+                const coinsBadge = userRow.querySelector('.coins-badge');
+                if (coinsBadge) {
+                    coinsBadge.textContent = `${data.new_balance} 🪙`;
+                }
+            }
+        } else {
+            showError('Ошибка: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showError('Произошла ошибка при списании монет');
+    });
+}
+
+function extendSubscription(subscriptionId, days) {
+    if (days === 0) {
+        showError('Пожалуйста, введите количество дней');
+        return;
+    }
+    
+    const action = days > 0 ? 'продлена' : 'сокращена';
+    const daysText = Math.abs(days);
+    
+    if (confirm(`Подтвердите действие: подписка будет ${action} на ${daysText} дней`)) {
+        fetch(`/api/subscription/${subscriptionId}/extend`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ days: days })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                showSuccess(data.message);
+                // Очищаем поля ввода
+                document.getElementById(`addDays_${subscriptionId}`).value = '';
+                document.getElementById(`removeDays_${subscriptionId}`).value = '';
+                // Перезагружаем данные пользователя
+                if (currentUserId) {
+                    viewUserDetails(currentUserId);
+                }
+            } else {
+                showError('Ошибка: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showError('Произошла ошибка при изменении подписки');
+        });
+    }
+}
+
+function applyFilters() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const statusFilter = document.getElementById('statusFilter').value;
+    const subscriptionFilter = document.getElementById('subscriptionFilter').value;
+    const favoritesOnly = document.getElementById('favoritesOnly')?.checked;
+    
+    const rows = document.querySelectorAll('#usersTable tbody tr');
+    
+    rows.forEach(row => {
+        const name = row.cells[1].textContent.toLowerCase();
+        const email = row.cells[3].textContent.toLowerCase();
+        const subscriptions = row.cells[5].textContent;
+        const isFav = row.querySelector('.favorite-star i')?.classList.contains('fa-star') && !row.querySelector('.favorite-star i')?.classList.contains('fa-star-o');
+        
+        let show = true;
+        
+        // Поиск
+        if (search && !name.includes(search) && !email.includes(search)) {
+            show = false;
+        }
+        
+        // Фильтр подписок
+        if (subscriptionFilter === 'has_subscription' && !subscriptions.includes('активных')) {
+            show = false;
+        } else if (subscriptionFilter === 'no_subscription' && subscriptions.includes('активных')) {
+            show = false;
+        }
+
+        // Фильтр избранных на клиенте (для мгновенной реакции)
+        if (favoritesOnly && !isFav) {
+            show = false;
+        }
+        
+        row.style.display = show ? '' : 'none';
+    });
+}
+
+function clearFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('subscriptionFilter').value = '';
+    applyFilters();
+}
+
+// Применяем фильтры при вводе
+document.getElementById('searchInput').addEventListener('input', applyFilters);
+document.getElementById('statusFilter').addEventListener('change', applyFilters);
+document.getElementById('subscriptionFilter').addEventListener('change', applyFilters);
+
+// Обработчик изменения выбранного тарифа
+document.addEventListener('DOMContentLoaded', function() {
+    // Переключение "Только избранные" — перезагружаем с параметром
+    const favCheckbox = document.getElementById('favoritesOnly');
+    if (favCheckbox) {
+        favCheckbox.addEventListener('change', function() {
+            const baseUrl = window.location.pathname;
+            const params = new URLSearchParams(window.location.search);
+            if (this.checked) {
+                params.set('favorites', '1');
+            } else {
+                params.delete('favorites');
+            }
+            window.location.href = `${baseUrl}?${params.toString()}`;
+        });
+    }
+
+    // Изменение размера страницы — перезагружаем с параметром page_size
+    const pageSizeSelect = document.getElementById('pageSizeSelect');
+    if (pageSizeSelect) {
+        pageSizeSelect.addEventListener('change', function() {
+            const baseUrl = window.location.pathname;
+            const params = new URLSearchParams(window.location.search);
+            const val = this.value;
+            if (val && val !== 'all') {
+                params.set('page_size', val);
+            } else {
+                params.set('page_size', 'all');
+            }
+            window.location.href = `${baseUrl}?${params.toString()}`;
+        });
+    }
+
+    // Наведение и клик по звездочке
+    document.querySelectorAll('.favorite-star').forEach(el => {
+        const icon = el.querySelector('i');
+        // Инициализация активного состояния из разметки
+        if (icon.classList.contains('fas')) {
+            el.classList.add('active-fav');
+        }
+        el.addEventListener('click', () => {
+            const userId = el.getAttribute('data-user-id');
+            fetch(`/api/user/${userId}/toggle_favorite`, { method: 'POST' })
+                .then(r => r.json())
+                .then(data => {
+                    if (data.success) {
+                        if (data.is_favorite) {
+                            el.classList.add('active-fav');
+                            icon.classList.remove('far');
+                            icon.classList.add('fas', 'text-warning');
+                        } else {
+                            el.classList.remove('active-fav');
+                            icon.classList.remove('fas', 'text-warning');
+                            icon.classList.add('far', 'text-secondary');
+                        }
+                        applyFilters();
+                    }
+                });
+        });
+    });
+    // Проверяем, есть ли параметр open_user в URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const openUserId = urlParams.get('open_user');
+    
+    // Если параметр есть, открываем детали пользователя
+    if (openUserId) {
+        viewUserDetails(parseInt(openUserId));
+    }
+    
+    const planSelect = document.getElementById('subscriptionPlan');
+    if (planSelect) {
+        planSelect.addEventListener('change', function() {
+            const plan = this.value;
+            let planName = '';
+            let days = 30;
+            
+            switch(plan) {
+                case 'test':
+                    planName = 'Тестовый (1 день)';
+                    days = 1;
+                    break;
+                case '1m':
+                    planName = '1 месяц';
+                    days = 30;
+                    break;
+                case '3m':
+                    planName = '3 месяца';
+                    days = 90;
+                    break;
+                case 'bonus':
+                    planName = 'Бонусный';
+                    days = 30;
+                    break;
+                case 'custom':
+                    planName = 'Произвольный';
+                    days = 30;
+                    break;
+            }
+            
+            document.getElementById('subscriptionPlanName').value = planName;
+            document.getElementById('subscriptionDays').value = days;
+        });
+    }
+});
+
+// Функция для загрузки статуса онлайн пользователей
+function loadOnlineStatus() {
+    fetch('/api/users/online-status', {
+        method: 'GET',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        credentials: 'same-origin'
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return response.text().then(text => {
+            try {
+                return JSON.parse(text);
+            } catch (e) {
+                console.error('Ответ не является JSON:', text.substring(0, 200));
+                throw new Error('Сервер вернул не JSON ответ');
+            }
+        });
+    })
+    .then(data => {
+        if (data.success) {
+            updateOnlineStatusIndicators(data.online_status);
+            console.log(`Загружен статус онлайн: ${data.online_count} пользователей онлайн`);
+        } else {
+            console.error('Ошибка загрузки статуса онлайн:', data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Ошибка запроса статуса онлайн:', error);
+        // Не показываем ошибку пользователю, просто логируем
+    });
+}
+
+// Функция для обновления индикаторов онлайн статуса
+function updateOnlineStatusIndicators(onlineStatus) {
+    document.querySelectorAll('.online-status-indicator').forEach(indicator => {
+        const telegramId = indicator.getAttribute('data-telegram-id');
+        const icon = indicator.querySelector('i');
+        
+        if (onlineStatus[telegramId]) {
+            // Пользователь онлайн
+            indicator.classList.remove('offline');
+            indicator.classList.add('online');
+            indicator.setAttribute('title', 'Онлайн');
+        } else {
+            // Пользователь офлайн
+            indicator.classList.remove('online');
+            indicator.classList.add('offline');
+            indicator.setAttribute('title', 'Офлайн');
+        }
+    });
+}
+
+// Автоматическое обновление статуса каждые 30 секунд
+setInterval(loadOnlineStatus, 30000);
+
+function viewUserTickets(userId, telegramId) {
+    // Запрос к API для получения тикетов пользователя
+    fetch(`/api/user/${userId}/tickets`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const tickets = data.tickets;
+                let content = `<h6>Тикеты пользователя</h6>`;
+                
+                if (tickets.length > 0) {
+                    content += `
+                        <div class="table-responsive">
+                            <table class="table table-sm">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Тема</th>
+                                        <th>Статус</th>
+                                        <th>Создан</th>
+                                        <th>Обновлен</th>
+                                        <th>Сообщений</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                    `;
+                    
+                    tickets.forEach(ticket => {
+                        const statusBadge = ticket.status === 'open' ? 
+                            `<span class="badge bg-success">Открыт</span>` : 
+                            `<span class="badge bg-secondary">Закрыт</span>`;
+                        
+                        content += `
+                            <tr>
+                                <td>${ticket.ticket_number}</td>
+                                <td>${ticket.subject}</td>
+                                <td>${statusBadge}</td>
+                                <td>${new Date(ticket.created_at).toLocaleString()}</td>
+                                <td>${new Date(ticket.updated_at).toLocaleString()}</td>
+                                <td>${ticket.messages_count}</td>
+                                <td>
+                                    <a href="/tickets?ticket_id=${ticket.id}" class="btn btn-sm btn-outline-info" title="Просмотреть">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    
+                    content += '</tbody></table></div>';
+                } else {
+                    content += '<p class="text-muted">У пользователя пока нет тикетов</p>';
+                }
+                
+                // Добавляем кнопку для создания нового тикета
+                content += `
+                    <div class="text-center mt-3">
+                        <a href="/tickets?new=true&user_id=${userId}" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Создать новый тикет
+                        </a>
+                    </div>
+                `;
+                
+                document.getElementById('userTicketsContent').innerHTML = content;
+                new bootstrap.Modal(document.getElementById('userTicketsModal')).show();
+            } else {
+                showError(data.message || 'Ошибка при загрузке тикетов');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showError('Произошла ошибка при загрузке тикетов пользователя');
+        });
+}
+
+// Добавляем улучшенные стили
+document.head.insertAdjacentHTML('beforeend', `
+    <style>
+        /* Улучшенные стили для фильтров */
+        .filter-card {
+            background: #1e40af;
+            color: white;
+        }
+        
+        .filter-card .card-body {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 0.75rem;
+        }
+        .filter-toolbar { overflow-x: auto; }
+        .filter-toolbar .form-select, .filter-toolbar .search-input { min-width: 0; }
+        
+        .search-input, .form-select {
+            height: 38px;
+            font-size: 0.75rem;
+            padding: 0.25rem 0.5rem;
+        }
+        
+        .form-select {
+            padding-right: 1.5rem;
+        }
+        
+        .search-input:focus {
+            border-color: #1e40af;
+            box-shadow: 0 0 0 0.2rem rgba(30, 64, 175, 0.25);
+        }
+        
+        .filter-btn {
+            background: #1e40af;
+            border: none;
+            transition: all 0.3s ease;
+            height: 38px;
+            padding: 0.375rem 0.75rem;
+            font-size: 0.875rem;
+        }
+        
+        .filter-btn:hover {
+            background: #1d4ed8;
+            transform: translateY(-1px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn-outline-secondary {
+            height: 38px;
+            padding: 0.375rem 0.75rem;
+            font-size: 0.875rem;
+            border-color: white;
+            color: white;
+        }
+        
+        .btn-outline-secondary:hover {
+            background-color: white;
+            color: #1e40af;
+            border-color: white;
+        }
+        
+        /* Улучшенные стили для таблицы пользователей */
+        .users-table-card {
+            background: #0f766e;
+        }
+        
+        .users-table-card .card-body {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        
+        .users-table {
+            border-radius: 0.75rem;
+            overflow: hidden;
+        }
+        
+        .users-table thead th {
+            background: #1e40af;
+            color: white;
+            border: none;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .users-table tbody tr {
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+        
+        .users-table tbody tr:hover {
+            background: rgba(30, 64, 175, 0.1);
+            color: var(--text-primary);
+            transform: scale(1.005);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .users-table tbody tr:hover .badge {
+            background-color: var(--primary-color) !important;
+            color: white !important;
+        }
+        
+        /* Подсветка новых пользователей */
+        .new-user-row {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%) !important;
+            animation: newUserPulse 2s infinite;
+            border-left: 4px solid #48bb78 !important;
+        }
+        
+        .new-user-row:hover {
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%) !important;
+            transform: scale(1.005);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        [data-theme="dark"] .new-user-row {
+            background: linear-gradient(135deg, #2d3748 0%, #4a5568 100%) !important;
+            border-left: 4px solid #48bb78;
+        }
+        
+        @keyframes newUserPulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.8; }
+            100% { opacity: 1; }
+        }
+        
+        .new-user-badge {
+            background: #48bb78;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            margin-left: 8px;
+        }
+        
+        /* Улучшенные бейджи */
+        .coins-badge {
+            background: #f59e0b !important;
+            color: white !important;
+            font-weight: 600;
+            padding: 0.4rem 0.6rem;
+            border-radius: 0.5rem;
+        }
+        
+        .badge {
+            font-weight: 500;
+            padding: 0.4rem 0.6rem;
+            border-radius: 0.5rem;
+            font-size: 0.75rem;
+        }
+        
+        /* Улучшенные кнопки действий */
+        .btn-sm {
+            transition: all 0.2s ease;
+            border-radius: 0.5rem;
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+        }
+        
+        .btn-sm:hover {
+            transform: scale(1.05);
+        }
+        
+        /* Стили для кнопок */
+        .btn-primary {
+            background: #1e40af;
+            border: none;
+        }
+        
+        .btn-success {
+            background: #059669;
+            border: none;
+        }
+        
+        .btn-danger {
+            background: #dc2626;
+            border: none;
+        }
+        
+        /* Темная тема */
+        [data-theme="dark"] .users-table-card .card-body {
+            background: rgba(30, 41, 59, 0.95);
+        }
+        
+        [data-theme="dark"] .users-table {
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .users-table tbody tr {
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .users-table tbody tr:hover {
+            background: rgba(30, 64, 175, 0.2);
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .users-table tbody td {
+            border-color: #334155;
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .users-table tbody tr {
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .users-table {
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .users-table-card .card-body {
+            background: rgba(30, 41, 59, 0.95);
+        }
+        
+        [data-theme="dark"] .modal-content {
+            background-color: #1e293b;
+            color: #f8fafc;
+        }
+        
+        [data-theme="dark"] .modal-header {
+            background-color: #0f172a;
+            color: #f8fafc;
+            border-bottom-color: #334155;
+        }
+        
+        [data-theme="dark"] .modal-footer {
+            background-color: #0f172a;
+            border-top-color: #334155;
+        }
+        
+        /* Улучшенные модальные окна */
+        .modal-content {
+            border-radius: 0.75rem;
+            border: none;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .modal-header {
+            background: #1e40af;
+            color: white;
+            border-radius: 0.75rem 0.75rem 0 0;
+            padding: 1rem 1.25rem;
+        }
+        
+        .modal-body {
+            padding: 1.25rem;
+        }
+        
+        .modal-footer {
+            background: rgba(0, 0, 0, 0.02);
+            border-radius: 0 0 0.75rem 0.75rem;
+            padding: 1rem 1.25rem;
+        }
+        
+        /* Анимации */
+        .card {
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+    <style>
+        .favorite-star { cursor: pointer; margin-right: 6px; }
+        .favorite-star i { transition: color .2s ease; }
+        /* Показываем звездочку только при наведении строки или если активна */
+        .users-table tbody tr .favorite-star { visibility: hidden; }
+        .users-table tbody tr:hover .favorite-star { visibility: visible; }
+        .users-table tbody tr .favorite-star.active-fav { visibility: visible; }
+
+        /* Стили для индикатора онлайн статуса */
+        .online-status-indicator { 
+            margin-right: 8px; 
+            font-size: 8px;
+            transition: color .3s ease;
+        }
+        .online-status-indicator.online i { color: #10b981 !important; } /* Зеленый для онлайн */
+        .online-status-indicator.offline i { color: #ef4444 !important; } /* Красный для офлайн */
+
+        /* Стили для истории подписки */
+        .history-item {
+            border-left: 3px solid #e2e8f0;
+            padding-left: 15px;
+            margin-bottom: 15px;
+            position: relative;
+        }
+
+        .history-item.created { border-left-color: #10b981; }
+        .history-item.purchased { border-left-color: #3b82f6; }
+        .history-item.extended { border-left-color: #f59e0b; }
+        .history-item.expired { border-left-color: #ef4444; }
+        .history-item.paused { border-left-color: #6b7280; }
+        .history-item.active { border-left-color: #10b981; }
+        
+        /* Стили для истории пользователя */
+        .history-item.registered { border-left-color: #8b5cf6; }
+        .history-item.referred { border-left-color: #06b6d4; }
+        .history-item.referral_joined { border-left-color: #10b981; }
+        .history-item.purchase { border-left-color: #3b82f6; }
+        .history-item.extension { border-left-color: #f59e0b; }
+        .history-item.subscription_created { border-left-color: #10b981; }
+        .history-item.subscription_extended { border-left-color: #f59e0b; }
+        .history-item.bonus_coins { border-left-color: #f59e0b; }
+        .history-item.coins_added { border-left-color: #10b981; }
+        .history-item.coins_removed { border-left-color: #ef4444; }
+        .history-item.subscription_extension { border-left-color: #f59e0b; }
+        .history-item.ticket_created { border-left-color: #8b5cf6; }
+        .history-item.ticket_closed { border-left-color: #6b7280; }
+
+        .history-item::before {
+            content: '';
+            position: absolute;
+            left: -6px;
+            top: 5px;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background-color: #e2e8f0;
+        }
+
+        .history-item.created::before { background-color: #10b981; }
+        .history-item.purchased::before { background-color: #3b82f6; }
+        .history-item.extended::before { background-color: #f59e0b; }
+        .history-item.expired::before { background-color: #ef4444; }
+        .history-item.paused::before { background-color: #6b7280; }
+        .history-item.active::before { background-color: #10b981; }
+        
+        /* Индикаторы для истории пользователя */
+        .history-item.registered::before { background-color: #8b5cf6; }
+        .history-item.referred::before { background-color: #06b6d4; }
+        .history-item.referral_joined::before { background-color: #10b981; }
+        .history-item.purchase::before { background-color: #3b82f6; }
+        .history-item.extension::before { background-color: #f59e0b; }
+        .history-item.subscription_created::before { background-color: #10b981; }
+        .history-item.subscription_extended::before { background-color: #f59e0b; }
+        .history-item.bonus_coins::before { background-color: #f59e0b; }
+        .history-item.coins_added::before { background-color: #10b981; }
+        .history-item.coins_removed::before { background-color: #ef4444; }
+        .history-item.subscription_extension::before { background-color: #f59e0b; }
+        .history-item.ticket_created::before { background-color: #8b5cf6; }
+        .history-item.ticket_closed::before { background-color: #6b7280; }
+
+        .history-date {
+            font-size: 0.875rem;
+            color: #6b7280;
+            font-weight: 500;
+        }
+
+        .history-description {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .history-details {
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+    </style>
+`);
+
+function viewSubscriptionDetails(subscriptionId) {
+    fetch(`/api/subscription/${subscriptionId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const sub = data.subscription;
+                const user = data.user;
+                const daysLeft = Math.ceil((new Date(sub.expires_at) - new Date()) / (1000 * 60 * 60 * 24));
+                
+                const content = `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Информация о подписке</h6>
+                            <p><strong>ID:</strong> ${sub.id}</p>
+                            <p><strong>План:</strong> ${sub.plan_name}</p>
+                            <p><strong>Ключ:</strong> <code class="text-muted">${sub.unique_name || 'Не указан'}</code></p>
+                            <p><strong>Статус:</strong> 
+                                ${sub.status === 'active' ? '<span class="badge bg-success">Активна</span>' : 
+                                  sub.status === 'expired' ? '<span class="badge bg-danger">Истекла</span>' : 
+                                  '<span class="badge bg-secondary">' + sub.status + '</span>'}
+                            </p>
+                            <p><strong>Создана:</strong> ${new Date(sub.created_at).toLocaleString()}</p>
+                            <p><strong>Действует до:</strong> ${new Date(sub.expires_at).toLocaleString()}</p>
+                            <p><strong>Осталось дней:</strong> ${daysLeft > 0 ? daysLeft : 'Истекла'}</p>
+                            <p><strong>Продлений:</strong> ${sub.extensions_count || 0} раз</p>
+                            ${sub.last_extension_date ? `<p><strong>Последнее продление:</strong> ${new Date(sub.last_extension_date).toLocaleString()}</p>` : ''}
+                            <p><strong>Добавлено дней:</strong> ${sub.total_days_added || 0} дн.</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6>Информация о пользователе</h6>
+                            ${user ? `
+                                <p><strong>Имя:</strong> ${user.full_name || 'Не указано'}</p>
+                                <p><strong>Telegram ID:</strong> ${user.telegram_id}</p>
+                                <p><strong>Монеты:</strong> ${user.bonus_coins} 🪙</p>
+                            ` : '<p class="text-muted">Пользователь не найден</p>'}
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="text-center">
+                        <button class="btn btn-outline-primary" onclick="showSubscriptionHistory(${sub.id})">
+                            <i class="fas fa-history me-2"></i>История ↓
+                        </button>
+                    </div>
+                    <div id="subscriptionHistory" style="display: none; margin-top: 20px;">
+                        <!-- История будет загружена здесь -->
+                    </div>
+                `;
+                
+                document.getElementById('subscriptionDetailsContent').innerHTML = content;
+                new bootstrap.Modal(document.getElementById('subscriptionDetailsModal')).show();
+            } else {
+                alert('Ошибка при загрузке данных подписки');
+            }
+        });
+}
+
+function showSubscriptionHistory(subscriptionId) {
+    const historyDiv = document.getElementById('subscriptionHistory');
+    const button = event.target;
+    
+    if (historyDiv.style.display === 'none') {
+        // Показываем историю
+        button.innerHTML = '<i class="fas fa-history me-2"></i>История ↑';
+        historyDiv.style.display = 'block';
+        
+        // Показываем загрузку
+        historyDiv.innerHTML = `
+            <div class="text-center">
+                <div class="spinner-border spinner-border-sm" role="status">
+                    <span class="visually-hidden">Загрузка...</span>
+                </div>
+                <span class="ms-2">Загрузка истории...</span>
+            </div>
+        `;
+        
+        // Загружаем историю
+        fetch(`/api/subscription/${subscriptionId}/history`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    let historyHtml = '<h6 class="mb-3"><i class="fas fa-history me-2"></i>История подписки</h6>';
+                    
+                    if (data.history && data.history.length > 0) {
+                        data.history.forEach(item => {
+                            const date = new Date(item.date).toLocaleString('ru-RU');
+                            historyHtml += `
+                                <div class="history-item ${item.type}">
+                                    <div class="history-date">${date}</div>
+                                    <div class="history-description">${item.description}</div>
+                                    <div class="history-details">${item.details}</div>
+                                </div>
+                            `;
+                        });
+                    } else {
+                        historyHtml += '<p class="text-muted">История не найдена</p>';
+                    }
+                    
+                    historyDiv.innerHTML = historyHtml;
+                } else {
+                    historyDiv.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Ошибка загрузки истории: ${data.message}
+                        </div>
+                    `;
+                }
+            })
+            .catch(error => {
+                console.error('Ошибка:', error);
+                historyDiv.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Ошибка загрузки истории подписки
+                    </div>
+                `;
+            });
+    } else {
+        // Скрываем историю
+        button.innerHTML = '<i class="fas fa-history me-2"></i>История ↓';
+        historyDiv.style.display = 'none';
+    }
+}
+
+function showUserHistory(userId) {
+    const historyDiv = document.getElementById('userHistory');
+    const button = event.target;
+    
+    if (historyDiv.style.display === 'none') {
+        // Показываем историю
+        button.innerHTML = '<i class="fas fa-history me-2"></i>История ↑';
+        historyDiv.style.display = 'block';
+        
+        // Показываем загрузку
+        historyDiv.innerHTML = `
+            <div class="text-center">
+                <div class="spinner-border spinner-border-sm" role="status">
+                    <span class="visually-hidden">Загрузка...</span>
+                </div>
+                <span class="ms-2">Загрузка истории...</span>
+            </div>
+        `;
+        
+        // Загружаем историю
+        fetch(`/api/user/${userId}/history`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    let historyHtml = `
+                        <h6 class="mb-3"><i class="fas fa-history me-2"></i>История пользователя</h6>
+                        <div class="mb-3">
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-primary active" onclick="filterHistory('all')">Все</button>
+                                <button type="button" class="btn btn-outline-primary" onclick="filterHistory('registered')">Регистрация</button>
+                                <button type="button" class="btn btn-outline-primary" onclick="filterHistory('purchase')">Покупки</button>
+                                <button type="button" class="btn btn-outline-primary" onclick="filterHistory('subscription_extension')">Продления</button>
+                                <button type="button" class="btn btn-outline-primary" onclick="filterHistory('coins_added,coins_removed')">Монеты</button>
+                                <button type="button" class="btn btn-outline-primary" onclick="filterHistory('ticket_created,ticket_closed')">Тикеты</button>
+                            </div>
+                        </div>
+                    `;
+                    
+                    if (data.history && data.history.length > 0) {
+                        data.history.forEach(item => {
+                            const date = new Date(item.date).toLocaleString('ru-RU');
+                            
+                            // Обрабатываем кликабельных пользователей
+                            let description = item.description;
+                            let details = item.details;
+                            
+                            if (item.type === 'referred' && item.referrer_id) {
+                                description = description.replace(`@${item.referrer_name}`, 
+                                    `<a href="#" onclick="viewUserDetails(${item.referrer_id}); return false;" class="text-primary fw-bold">@${item.referrer_name}</a>`);
+                            }
+                            
+                            if (item.type === 'referral_joined' && item.referral_id) {
+                                description = description.replace(`@${item.referral_name}`, 
+                                    `<a href="#" onclick="viewUserDetails(${item.referral_id}); return false;" class="text-primary fw-bold">@${item.referral_name}</a>`);
+                                details = details.replace(`ID: ${item.referral_id}`, 
+                                    `ID: <a href="#" onclick="viewUserDetails(${item.referral_id}); return false;" class="text-primary fw-bold">${item.referral_id}</a>`);
+                            }
+                            
+                            historyHtml += `
+                                <div class="history-item ${item.type}" data-type="${item.type}">
+                                    <div class="history-date">${date}</div>
+                                    <div class="history-description">${description}</div>
+                                    <div class="history-details">${details}</div>
+                                </div>
+                            `;
+                        });
+                    } else {
+                        historyHtml += '<p class="text-muted">История не найдена</p>';
+                    }
+                    
+                    historyDiv.innerHTML = historyHtml;
+                } else {
+                    historyDiv.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="fas fa-exclamation-triangle me-2"></i>
+                            Ошибка загрузки истории: ${data.message}
+                        </div>
+                    `;
+                }
+            })
+            .catch(error => {
+                console.error('Ошибка:', error);
+                historyDiv.innerHTML = `
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Ошибка загрузки истории пользователя
+                    </div>
+                `;
+            });
+    } else {
+        // Скрываем историю
+        button.innerHTML = '<i class="fas fa-history me-2"></i>История ↓';
+        historyDiv.style.display = 'none';
+    }
+}
+
+function loadUserUsageStats(userId) {
+    fetch(`/api/user/${userId}/usage-stats`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const stats = data.stats;
+                let statsContent = `
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="card border-0 bg-light">
+                                <div class="card-body p-3">
+                                    <h6 class="card-title text-info mb-3">
+                                        <i class="fas fa-chart-line me-2"></i>Трафик (данные из 3xUI)
+                                    </h6>
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="text-center">
+                                                <div class="h5 text-info">${stats.total_traffic_used}</div>
+                                                <small class="text-muted">Всего использовано</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="text-center">
+                                                <div class="h5 text-secondary">${stats.total_traffic_limit}</div>
+                                                <small class="text-muted">Лимит</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="text-center">
+                                                <div class="h5 text-primary">${stats.active_subscriptions}</div>
+                                                <small class="text-muted">Активных подписок</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    ${stats.traffic_usage_percent > 0 ? `
+                                        <div class="mt-3">
+                                            <div class="progress" style="height: 8px;">
+                                                <div class="progress-bar ${stats.traffic_usage_percent > 80 ? 'bg-danger' : stats.traffic_usage_percent > 60 ? 'bg-warning' : 'bg-success'}" 
+                                                     role="progressbar" 
+                                                     style="width: ${Math.min(stats.traffic_usage_percent, 100)}%"
+                                                     aria-valuenow="${stats.traffic_usage_percent}" 
+                                                     aria-valuemin="0" 
+                                                     aria-valuemax="100">
+                                                </div>
+                                            </div>
+                                            <small class="text-muted">Использовано: ${stats.traffic_usage_percent}%</small>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                // Добавляем детальную статистику по подпискам
+                if (stats.xui_stats && stats.xui_stats.length > 0) {
+                    statsContent += `
+                        <div class="row mt-3">
+                            <div class="col-12">
+                                <div class="card border-0 bg-light">
+                                    <div class="card-body p-3">
+                                        <h6 class="card-title text-primary mb-3">
+                                            <i class="fas fa-list me-2"></i>Детали по подпискам
+                                        </h6>
+                                        <div class="table-responsive">
+                                            <table class="table table-sm">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Подписка #</th>
+                                                        <th>Трафик использовано</th>
+                                                        <th>Лимит</th>
+                                                        <th>Статус</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                    `;
+                    
+                    stats.xui_stats.forEach(subStat => {
+                        statsContent += `
+                            <tr>
+                                <td>${subStat.subscription_number}</td>
+                                <td>${subStat.traffic_used}</td>
+                                <td>${subStat.traffic_limit}</td>
+                                <td>
+                                    <span class="badge ${subStat.enable ? 'bg-success' : 'bg-danger'}">
+                                        ${subStat.enable ? 'Активна' : 'Неактивна'}
+                                    </span>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    
+                    statsContent += `
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }
+                document.getElementById('usageStatsContent').innerHTML = statsContent;
+            } else {
+                document.getElementById('usageStatsContent').innerHTML = `
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Не удалось загрузить статистику использования
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            console.error('Error loading usage stats:', error);
+            document.getElementById('usageStatsContent').innerHTML = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    Ошибка загрузки статистики использования
+                </div>
+            `;
+        });
+}
+
+function filterHistory(filterType) {
+    // Обновляем активную кнопку
+    document.querySelectorAll('.btn-group .btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    event.target.classList.add('active');
+    
+    // Получаем все элементы истории
+    const historyItems = document.querySelectorAll('.history-item');
+    
+    historyItems.forEach(item => {
+        const itemType = item.getAttribute('data-type');
+        
+        if (filterType === 'all') {
+            item.style.display = 'block';
+        } else {
+            const filterTypes = filterType.split(',');
+            if (filterTypes.includes(itemType)) {
+                item.style.display = 'block';
+            } else {
+                item.style.display = 'none';
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

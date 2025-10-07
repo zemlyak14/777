@@ -1,0 +1,512 @@
+{% extends "base.html" %}
+
+{% block title %}Уведомления{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+        <h1 class="h2">
+            <i class="fas fa-bell me-2"></i>Массовые уведомления
+        </h1>
+        <div class="btn-toolbar mb-2 mb-md-0">
+            <div class="btn-group me-2">
+                <button class="btn btn-sm btn-outline-secondary" onclick="refreshStats()">
+                    <i class="fas fa-refresh me-1"></i>Обновить статистику
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Статистика -->
+    <div class="row mb-3">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">Всего пользователей</div>
+                            <div class="h5 mb-0 font-weight-bold" id="totalUsers">{{ total_users }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-white-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">Активные подписки</div>
+                            <div class="h5 mb-0 font-weight-bold" id="activeSubscriptions">{{ active_subscriptions }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-key fa-2x text-white-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">Отправлено сегодня</div>
+                            <div class="h5 mb-0 font-weight-bold" id="sentToday">{{ sent_today }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-paper-plane fa-2x text-white-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card stat-card h-100">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-uppercase mb-1">Всего отправлено</div>
+                            <div class="h5 mb-0 font-weight-bold" id="totalSent">{{ total_sent }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-chart-line fa-2x text-white-50"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Форма отправки уведомления -->
+    <div class="card">
+        <div class="card-header">
+            <h6 class="mb-0 text-sm">
+                <i class="fas fa-bullhorn"></i> Отправить уведомление
+            </h6>
+        </div>
+        <div class="card-body compact-form">
+            <form id="notificationForm">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="notificationTitle" class="form-label">
+                                <i class="fas fa-heading"></i> Заголовок уведомления
+                            </label>
+                            <input type="text" class="form-control" id="notificationTitle" 
+                                   placeholder="Введите заголовок уведомления" required>
+                            <div class="form-text">Заголовок будет отображаться жирным шрифтом</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="notificationType" class="form-label">
+                                <i class="fas fa-filter"></i> Тип получателей
+                            </label>
+                            <select class="form-select" id="notificationType" required>
+                                <option value="all">Все пользователи</option>
+                                <option value="active">Только с активными подписками</option>
+                                <option value="expired">Только с истекшими подписками</option>
+                                <option value="new">Новые пользователи (за последние 7 дней)</option>
+                                <option value="admins">Только администраторы</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="notificationMessage" class="form-label">
+                        <i class="fas fa-comment"></i> Текст сообщения
+                    </label>
+                    <textarea class="form-control" id="notificationMessage" rows="6" 
+                              placeholder="Введите текст уведомления..." required></textarea>
+                    <div class="form-text">
+                        Поддерживается HTML разметка. Подпись "С уважением, команда разработки SeaVPN" будет добавлена автоматически.
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="estimatedRecipients" class="form-label">
+                                <i class="fas fa-users"></i> Ожидаемое количество получателей
+                            </label>
+                            <input type="text" class="form-control" id="estimatedRecipients" readonly>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="previewMode">
+                                <label class="form-check-label" for="previewMode">
+                                    <i class="fas fa-eye"></i> Предварительный просмотр
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary" onclick="previewNotification()">
+                        <i class="fas fa-eye"></i> Предварительный просмотр
+                    </button>
+                    <button type="submit" class="btn btn-primary" id="sendButton">
+                        <i class="fas fa-paper-plane"></i> Отправить уведомление
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- История отправленных уведомлений -->
+    <div class="card mt-4">
+        <div class="card-header">
+            <h6 class="mb-0">
+                <i class="fas fa-history"></i> История уведомлений
+            </h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Заголовок</th>
+                            <th>Тип получателей</th>
+                            <th>Отправлено</th>
+                            <th>Статус</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="notificationsHistory">
+                        {% for notification in notifications_history %}
+                        <tr>
+                            <td>{{ notification.created_at.strftime('%d.%m.%Y %H:%M') }}</td>
+                            <td>{{ notification.title }}</td>
+                            <td>
+                                <span class="badge bg-info">{{ notification.recipient_type }}</span>
+                            </td>
+                            <td>{{ notification.sent_count }}/{{ notification.total_count }}</td>
+                            <td>
+                                {% if notification.status == 'completed' %}
+                                    <span class="badge bg-success">Завершено</span>
+                                {% elif notification.status == 'in_progress' %}
+                                    <span class="badge bg-warning">В процессе</span>
+                                {% else %}
+                                    <span class="badge bg-danger">Ошибка</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-info btn-compact" onclick="viewNotificationDetails({{ notification.id }})" title="Детали">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger btn-compact" onclick="deleteNotification({{ notification.id }})" title="Удалить">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно предварительного просмотра -->
+<div class="modal fade" id="previewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-eye"></i> Предварительный просмотр
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="card">
+                    <div class="card-body" id="previewContent">
+                        <!-- Контент предварительного просмотра -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                <button type="button" class="btn btn-primary" onclick="sendNotification()">
+                    <i class="fas fa-paper-plane"></i> Отправить
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно деталей уведомления -->
+<div class="modal fade" id="notificationDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-info-circle"></i> Детали уведомления
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="notificationDetailsContent">
+                <!-- Контент деталей -->
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<script>
+// Обновление статистики
+function refreshStats() {
+    fetch('/api/notifications/stats')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('totalUsers').textContent = data.stats.total_users;
+                document.getElementById('activeSubscriptions').textContent = data.stats.active_subscriptions;
+                document.getElementById('sentToday').textContent = data.stats.sent_today;
+                document.getElementById('totalSent').textContent = data.stats.total_sent;
+            }
+        });
+}
+
+// Обновление количества получателей при изменении типа
+document.getElementById('notificationType').addEventListener('change', function() {
+    updateEstimatedRecipients();
+});
+
+function updateEstimatedRecipients() {
+    const type = document.getElementById('notificationType').value;
+    fetch(`/api/notifications/recipients-count?type=${type}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                document.getElementById('estimatedRecipients').value = data.count;
+            }
+        });
+}
+
+// Предварительный просмотр
+function previewNotification() {
+    const title = document.getElementById('notificationTitle').value;
+    const message = document.getElementById('notificationMessage').value;
+    
+    if (!title || !message) {
+        alert('Пожалуйста, заполните заголовок и сообщение');
+        return;
+    }
+    
+    const previewContent = `
+        <div class="mb-3">
+            <strong>${title}</strong>
+        </div>
+        <div class="mb-3">
+            ${message.replace(/\n/g, '<br>')}
+        </div>
+        <div class="text-muted">
+            <em>С уважением,<br>команда разработки SeaVPN</em>
+        </div>
+    `;
+    
+    document.getElementById('previewContent').innerHTML = previewContent;
+    new bootstrap.Modal(document.getElementById('previewModal')).show();
+}
+
+// Отправка уведомления
+function sendNotification() {
+    const title = document.getElementById('notificationTitle').value;
+    const message = document.getElementById('notificationMessage').value;
+    const type = document.getElementById('notificationType').value;
+    
+    if (!title || !message) {
+        alert('Пожалуйста, заполните все поля');
+        return;
+    }
+    
+    const sendButton = document.getElementById('sendButton');
+    sendButton.disabled = true;
+    sendButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Отправка...';
+    
+    fetch('/api/notifications/send', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            title: title,
+            message: message,
+            recipient_type: type
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert(`Уведомление отправлено! Получателей: ${data.sent_count}`);
+            document.getElementById('notificationForm').reset();
+            document.getElementById('estimatedRecipients').value = '';
+            location.reload(); // Обновляем страницу для показа истории
+        } else {
+            alert('Ошибка при отправке: ' + data.message);
+        }
+    })
+    .catch(error => {
+        alert('Ошибка при отправке: ' + error);
+    })
+    .finally(() => {
+        sendButton.disabled = false;
+        sendButton.innerHTML = '<i class="fas fa-paper-plane"></i> Отправить уведомление';
+        bootstrap.Modal.getInstance(document.getElementById('previewModal')).hide();
+    });
+}
+
+// Просмотр деталей уведомления
+function viewNotificationDetails(notificationId) {
+    fetch(`/api/notifications/${notificationId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const content = `
+                    <div class="mb-3">
+                        <strong>Заголовок:</strong> ${data.notification.title}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Сообщение:</strong><br>
+                        ${data.notification.message.replace(/\n/g, '<br>')}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Тип получателей:</strong> ${data.notification.recipient_type}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Статус:</strong> ${data.notification.status}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Отправлено:</strong> ${data.notification.sent_count}/${data.notification.total_count}
+                    </div>
+                    <div class="mb-3">
+                        <strong>Дата отправки:</strong> ${data.notification.created_at}
+                    </div>
+                `;
+                document.getElementById('notificationDetailsContent').innerHTML = content;
+                new bootstrap.Modal(document.getElementById('notificationDetailsModal')).show();
+            }
+        });
+}
+
+// Удаление уведомления
+function deleteNotification(notificationId) {
+    if (confirm('Вы уверены, что хотите удалить это уведомление?')) {
+        fetch(`/api/notifications/${notificationId}/delete`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                alert('Уведомление удалено');
+                location.reload();
+            } else {
+                alert('Ошибка удаления: ' + data.message);
+            }
+        })
+        .catch(error => {
+            alert('Ошибка: ' + error);
+        });
+    }
+}
+
+// Инициализация при загрузке страницы
+document.addEventListener('DOMContentLoaded', function() {
+    updateEstimatedRecipients();
+});
+
+// Обработка отправки формы
+document.getElementById('notificationForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    sendNotification();
+});
+</script>
+
+<style>
+.card {
+    border-radius: 1rem;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+        .card-header {
+            background: var(--primary-color);
+            color: white;
+            border-radius: 1rem 1rem 0 0 !important;
+        }
+
+.btn {
+    border-radius: 0.75rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+
+.form-control, .form-select {
+    border-radius: 0.75rem;
+    border: 2px solid #e5e7eb;
+    transition: all 0.3s ease;
+}
+
+.form-control:focus, .form-select:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 0.2rem rgba(30, 64, 175, 0.25);
+}
+
+.badge {
+    border-radius: 0.5rem;
+    font-weight: 500;
+}
+
+.table {
+    border-radius: 0.75rem;
+    overflow: hidden;
+}
+
+.table thead th {
+    background: var(--primary-color);
+    color: white;
+    border: none;
+    font-weight: 600;
+}
+
+.modal-content {
+    border-radius: 1rem;
+    border: none;
+}
+
+.modal-header {
+    background: var(--primary-color);
+    color: white;
+    border-radius: 1rem 1rem 0 0;
+}
+
+/* Компактные кнопки-иконки */
+.btn-icon {
+    padding: 0.2rem 0.35rem;
+    line-height: 1;
+    font-size: 0.75rem;
+    border-radius: 0.5rem;
+}
+
+/* Унифицированный компактный размер как на странице пользователей */
+.btn-compact {
+    padding: 0.2rem 0.45rem;
+    font-size: 0.8rem;
+    line-height: 1.1;
+    border-radius: 0.5rem;
+}
+</style>
+{% endblock %}

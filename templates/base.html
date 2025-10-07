@@ -1,0 +1,4396 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SeaVPN Админ-панель{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <!-- Подключение Socket.IO клиента версии 4.x -->
+    <script src="/static/socket.io.js?v=4.7.2&t={{ range(1000000, 9999999) | random }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <link rel="stylesheet" href="/static/css/material-dashboard.css?v={{ range(1000000, 9999999) | random }}">
+    <style>
+        :root {
+            /* Морская цветовая схема */
+            --primary-color: #1e40af;
+            --primary-hover: #1d4ed8;
+            --secondary-color: #0f766e;
+            --accent-color: #0891b2;
+            --success-color: #059669;
+            --warning-color: #d97706;
+            --danger-color: #dc2626;
+            --info-color: #0284c7;
+            
+            /* Светлая тема */
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8fafc;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --border-color: #e2e8f0;
+            --sidebar-bg: #000000;
+            --sidebar-hover: rgba(255,255,255,0.1);
+            --sidebar-active: #1976d2;
+            --card-bg: #ffffff;
+            --card-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            --stat-card-bg: #1e40af;
+            --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --modal-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --header-bg: #f1f5f9;
+            --header-text: #0f172a;
+
+            /* Единообразная типографика */
+            --font-size-xs: 0.75rem;      /* 12px */
+            --font-size-sm: 0.875rem;     /* 14px */
+            --font-size-base: 1rem;       /* 16px */
+            --font-size-lg: 1.125rem;     /* 18px */
+            --font-size-xl: 1.25rem;      /* 20px */
+            --font-size-2xl: 1.5rem;      /* 24px */
+            --font-size-3xl: 1.875rem;    /* 30px */
+            --font-size-4xl: 2.25rem;     /* 36px */
+
+            /* Стандартные отступы */
+            --spacing-xs: 0.25rem;    /* 4px */
+            --spacing-sm: 0.5rem;     /* 8px */
+            --spacing-md: 0.75rem;    /* 12px */
+            --spacing-lg: 1rem;       /* 16px */
+            --spacing-xl: 1.5rem;     /* 24px */
+            --spacing-2xl: 2rem;      /* 32px */
+            --spacing-3xl: 3rem;      /* 48px */
+
+            /* Радиусы скругления */
+            --radius-sm: 0.375rem;    /* 6px */
+            --radius-md: 0.5rem;      /* 8px */
+            --radius-lg: 0.75rem;     /* 12px */
+            --radius-xl: 1rem;        /* 16px */
+
+            /* Анимации */
+            --transition-fast: 0.15s ease;
+            --transition-base: 0.3s ease;
+            --transition-slow: 0.5s ease;
+        }
+
+        [data-theme="dark"] {
+            /* Темная тема */
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --border-color: #334155;
+            --sidebar-bg: #0f172a;
+            --sidebar-hover: rgba(255,255,255,0.1);
+            --sidebar-active: rgba(255,255,255,0.2);
+            --card-bg: #1e293b;
+            --card-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.3), 0 1px 2px 0 rgba(0, 0, 0, 0.2);
+            --stat-card-bg: #0f172a;
+            --btn-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+            --modal-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+            --header-bg: #1e293b;
+            --header-text: #f8fafc;
+        }
+
+        /* Дополнительные стили для темной темы */
+        [data-theme="dark"] .text-muted {
+            color: #b0b0b0 !important;
+        }
+
+        [data-theme="dark"] .text-secondary {
+            color: #b0b0b0 !important;
+        }
+
+        [data-theme="dark"] .text-dark {
+            color: #ffffff !important;
+        }
+
+        [data-theme="dark"] .text-body {
+            color: #ffffff !important;
+        }
+
+        /* Убираем чередование цветов в таблицах для темной темы */
+        [data-theme="dark"] .table-striped > tbody > tr:nth-of-type(odd) > td,
+        [data-theme="dark"] .table-striped > tbody > tr:nth-of-type(odd) > th {
+            background-color: transparent !important;
+        }
+
+        [data-theme="dark"] .table-striped > tbody > tr:nth-of-type(even) > td,
+        [data-theme="dark"] .table-striped > tbody > tr:nth-of-type(even) > th {
+            background-color: transparent !important;
+        }
+
+        [data-theme="dark"] .table > tbody > tr:hover > td,
+        [data-theme="dark"] .table > tbody > tr:hover > th {
+            background-color: rgba(255, 255, 255, 0.05) !important;
+        }
+
+        [data-theme="dark"] .alert {
+            background-color: #2d2d2d;
+            border-color: #404040;
+            color: #ffffff;
+        }
+
+        [data-theme="dark"] .alert-info {
+            background-color: #1e3a5f;
+            border-color: #2d5a8b;
+            color: #ffffff;
+        }
+
+        [data-theme="dark"] .alert-warning {
+            background-color: #5d4e1e;
+            border-color: #8b7a2d;
+            color: #ffffff;
+        }
+
+        [data-theme="dark"] .alert-success {
+            background-color: #1e5f3a;
+            border-color: #2d8b5a;
+            color: #ffffff;
+        }
+
+        [data-theme="dark"] .alert-danger {
+            background-color: #5f1e3a;
+            border-color: #8b2d5a;
+            color: #ffffff;
+        }
+        
+        /* Исправление цветов шрифтов в темной теме */
+        [data-theme="dark"] .form-control {
+            background-color: #2d3748;
+            border-color: #4a5568;
+            color: #ffffff;
+        }
+        
+        [data-theme="dark"] .form-select {
+            background-color: #2d3748;
+            border-color: #4a5568;
+            color: #ffffff;
+        }
+        
+        [data-theme="dark"] .table {
+            color: #e2e8f0;
+        }
+        
+        [data-theme="dark"] .modal-content {
+            background-color: #1f2937;
+            color: #f9fafb;
+        }
+        
+        [data-theme="dark"] .modal-header,
+        [data-theme="dark"] .modal-footer {
+            border-color: #374151;
+        }
+        
+        [data-theme="dark"] .close {
+            color: #f9fafb;
+        }
+        
+        [data-theme="dark"] input::placeholder {
+            color: #9ca3af;
+        }
+        
+        [data-theme="dark"] .form-label {
+            color: #e2e8f0;
+        }
+        
+        [data-theme="dark"] .badge.bg-secondary {
+            background-color: #4b5563 !important;
+        }
+        
+        [data-theme="dark"] .badge.bg-light {
+            background-color: #4b5563 !important;
+            color: #f9fafb !important;
+        }
+        
+        [data-theme="dark"] .badge.text-dark {
+            color: #f9fafb !important;
+        }
+
+        [data-theme="dark"] .badge {
+            color: #ffffff;
+        }
+
+        [data-theme="dark"] .btn-outline-secondary {
+            color: #b0b0b0;
+            border-color: #404040;
+        }
+
+        [data-theme="dark"] .btn-outline-secondary:hover {
+            background-color: #404040;
+            border-color: #404040;
+            color: #ffffff;
+        }
+
+        /* Дополнительные стили для темной темы */
+        [data-theme="dark"] .dropdown-menu {
+            background-color: #1f2937;
+            border-color: #374151;
+            color: #f9fafb;
+        }
+
+        [data-theme="dark"] .dropdown-item {
+            color: #e5e7eb;
+        }
+
+        [data-theme="dark"] .dropdown-item:hover,
+        [data-theme="dark"] .dropdown-item:focus {
+            background-color: #374151;
+            color: #ffffff;
+        }
+
+        [data-theme="dark"] .dropdown-divider {
+            border-color: #374151;
+        }
+
+        [data-theme="dark"] .nav-pills .nav-link.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        [data-theme="dark"] .nav-pills .nav-link {
+            color: #e5e7eb;
+        }
+
+        [data-theme="dark"] .nav-pills .nav-link:hover {
+            color: #ffffff;
+            background-color: #374151;
+        }
+
+        [data-theme="dark"] .pagination .page-link {
+            background-color: #1f2937;
+            border-color: #374151;
+            color: #e5e7eb;
+        }
+
+        [data-theme="dark"] .pagination .page-link:hover {
+            background-color: #374151;
+            border-color: #4b5563;
+            color: #ffffff;
+        }
+
+        [data-theme="dark"] .pagination .page-item.active .page-link {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+        }
+
+        [data-theme="dark"] .list-group-item {
+            background-color: #1f2937;
+            border-color: #374151;
+            color: #e5e7eb;
+        }
+
+        [data-theme="dark"] .list-group-item:hover {
+            background-color: #374151;
+        }
+
+        [data-theme="dark"] .list-group-item.active {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+        }
+
+        [data-theme="dark"] .breadcrumb {
+            background-color: #1f2937;
+        }
+
+        [data-theme="dark"] .breadcrumb-item a {
+            color: #60a5fa;
+        }
+
+        [data-theme="dark"] .breadcrumb-item.active {
+            color: #e5e7eb;
+        }
+
+        [data-theme="dark"] .progress {
+            background-color: #374151;
+        }
+
+        [data-theme="dark"] .progress-bar {
+            background-color: var(--primary-color);
+        }
+
+        [data-theme="dark"] .toast {
+            background-color: #1f2937;
+            border-color: #374151;
+            color: #e5e7eb;
+        }
+
+        [data-theme="dark"] .toast-header {
+            background-color: #374151;
+            border-color: #4b5563;
+            color: #e5e7eb;
+        }
+
+        [data-theme="dark"] .card-header {
+            background-color: #1f2937;
+            border-color: #374151;
+            color: #e5e7eb;
+        }
+
+        [data-theme="dark"] .border {
+            border-color: #374151 !important;
+        }
+
+        [data-theme="dark"] .border-top {
+            border-top-color: #374151 !important;
+        }
+
+        [data-theme="dark"] .border-bottom {
+            border-bottom-color: #374151 !important;
+        }
+
+        [data-theme="dark"] .border-left {
+            border-left-color: #374151 !important;
+        }
+
+        [data-theme="dark"] .border-right {
+            border-right-color: #374151 !important;
+        }
+
+        [data-theme="dark"] .text-info {
+            color: #60a5fa !important;
+        }
+
+        [data-theme="dark"] .text-warning {
+            color: #fbbf24 !important;
+        }
+
+        [data-theme="dark"] .text-success {
+            color: #34d399 !important;
+        }
+
+        [data-theme="dark"] .text-danger {
+            color: #f87171 !important;
+        }
+
+        /* Стили для истории подписки в темной теме */
+        [data-theme="dark"] .history-item {
+            border-left-color: #374151;
+        }
+
+        [data-theme="dark"] .history-item::before {
+            background-color: #374151;
+        }
+
+        [data-theme="dark"] .history-date {
+            color: #9ca3af;
+        }
+
+        [data-theme="dark"] .history-details {
+            color: #9ca3af;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: var(--transition-base);
+            font-family: 'Roboto', 'Poppins', sans-serif;
+            font-size: var(--font-size-base);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* Единообразная типографика */
+        h1, .h1 { 
+            font-size: var(--font-size-3xl); 
+            font-weight: 700; 
+            line-height: 1.2; 
+            margin-bottom: var(--spacing-lg);
+        }
+        h2, .h2 { 
+            font-size: var(--font-size-2xl); 
+            font-weight: 600;
+            line-height: 1.3; 
+            margin-bottom: var(--spacing-md);
+        }
+        h3, .h3 { 
+            font-size: var(--font-size-xl); 
+            font-weight: 600; 
+            line-height: 1.4; 
+            margin-bottom: var(--spacing-md);
+        }
+        h4, .h4 { 
+            font-size: var(--font-size-lg); 
+            font-weight: 600; 
+            line-height: 1.4; 
+            margin-bottom: var(--spacing-sm);
+        }
+        h5, .h5 { 
+            font-size: var(--font-size-base); 
+            font-weight: 600; 
+            line-height: 1.5; 
+            margin-bottom: var(--spacing-sm);
+        }
+        h6, .h6 { 
+            font-size: var(--font-size-sm); 
+            font-weight: 600; 
+            line-height: 1.5; 
+            margin-bottom: var(--spacing-sm);
+        }
+
+        /* Размеры текста */
+        .text-xs { font-size: var(--font-size-xs); }
+        .text-sm { font-size: var(--font-size-sm); }
+        .text-base { font-size: var(--font-size-base); }
+        .text-lg { font-size: var(--font-size-lg); }
+        .text-xl { font-size: var(--font-size-xl); }
+        .text-2xl { font-size: var(--font-size-2xl); }
+        .text-3xl { font-size: var(--font-size-3xl); }
+        .text-4xl { font-size: var(--font-size-4xl); }
+
+        /* Боковая панель */
+        .sidebar {
+            min-height: calc(100vh - 80px);
+            background: #000000;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+            padding-bottom: var(--spacing-md);
+            transition: var(--transition-base);
+            position: fixed;
+            top: 80px;
+            left: 16px;
+            bottom: 40px;
+            overflow-y: auto;
+            border-radius: 12px;
+            margin: 0;
+            width: 250px;
+        }
+
+        .sidebar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 50%);
+            pointer-events: none;
+        }
+
+        .sidebar.collapsed {
+            width: 70px !important;
+            min-width: 70px !important;
+            max-width: 70px !important;
+        }
+
+        .sidebar.collapsed .nav-link {
+            padding: 0.6rem 0.5rem;
+            text-align: center;
+            justify-content: center;
+            align-items: center;
+            height: 44px;
+            margin: 0.25rem 0.5rem;
+            position: relative;
+            display: flex;
+        }
+
+        /* Сохраняем позиции иконок в свернутом режиме */
+        .sidebar.collapsed .nav-item {
+            height: 44px;
+            margin: 0.25rem 0;
+        }
+
+        .sidebar.collapsed .nav-link i {
+            margin-right: 0;
+            font-size: 1.1rem;
+            width: auto;
+        }
+
+        .sidebar.collapsed .nav-link span {
+            display: none;
+        }
+        /* В свернутом меню показываем только иконку Material */
+        .sidebar.collapsed .nav-link span.material-icons {
+            display: inline-block !important;
+            margin-right: 0;
+            font-size: 20px;
+        }
+
+        .sidebar.collapsed .nav-notification {
+            position: absolute;
+            top: 0.25rem;
+            right: 0.25rem;
+            background: var(--danger-color);
+            color: white;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            font-size: 0.6rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+
+        .sidebar.collapsed .sidebar-header {
+            display: none;
+        }
+
+        .sidebar.collapsed .collapsed-wave {
+            display: block !important;
+        }
+
+        .sidebar.collapsed .sidebar-toggle {
+            /* Убираем поворот - иконка меняется через JavaScript */
+            transform: none;
+        }
+
+        .sidebar-toggle {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: #1976d2;
+            border: none;
+            color: white;
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            z-index: 1001;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Кнопка сворачивания полностью скрыта */
+        .sidebar-toggle {
+            display: none !important;
+        }
+
+        .sidebar-toggle:hover {
+            background: #1565c0;
+            transform: scale(1.05);
+        }
+        
+        /* Пол-экрана и мобильные устройства */
+        @media (max-width: 1024px) {
+            .sidebar {
+                position: fixed;
+                left: -250px;
+                transition: left 0.3s ease;
+                z-index: 1000;
+                top: 80px;
+                bottom: 0;
+                height: calc(100vh - 80px);
+            }
+            
+            .sidebar.show {
+                left: 0;
+            }
+            
+            .main-content {
+                margin-left: 0 !important;
+                padding-top: 80px;
+                width: 100vw !important;
+            }
+            
+            .topbar-toggle {
+                display: block;
+            }
+            
+            /* Скрываем кнопку сворачивания на пол-экрана */
+            .sidebar-toggle {
+                display: none !important;
+            }
+        }
+
+        /* Мобильные устройства */
+        @media (max-width: 768px) {
+            .topbar-content {
+                padding: 0 16px;
+            }
+            
+            .search-input {
+                width: 150px;
+            }
+            
+            .topbar-breadcrumb {
+                display: none;
+            }
+        }
+
+        .sidebar.collapsed .sidebar-toggle {
+            left: 20px;
+        }
+
+        .sidebar-header {
+            transition: all 0.3s ease;
+        }
+
+        .nav-link span {
+            transition: all 0.3s ease;
+        }
+
+        .sidebar .nav-link {
+            color: rgba(255, 255, 255, 0.85);
+            padding: var(--spacing-md) var(--spacing-lg);
+            border-radius: var(--radius-lg);
+            margin: var(--spacing-xs) var(--spacing-sm);
+            transition: var(--transition-base);
+            font-weight: 200;
+            font-size: var(--font-size-sm);
+            display: flex;
+            align-items: center;
+            position: relative;
+            min-height: 44px;
+            text-decoration: none;
+            backdrop-filter: blur(10px);
+        }
+
+        .sidebar .nav-link i {
+            margin-right: var(--spacing-sm);
+            font-size: var(--font-size-sm);
+            width: 20px;
+            text-align: center;
+            transition: var(--transition-fast);
+        }
+
+        .sidebar .nav-link:hover {
+            color: white;
+            background: rgba(255,255,255,0.1);
+            transform: translateX(4px) scale(1.02);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border-radius: 8px;
+        }
+
+        .sidebar .nav-link:hover i {
+            transform: scale(1.1);
+        }
+
+        .sidebar .nav-link.active {
+            background: #1976d2;
+            color: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            transform: translateX(2px);
+            border-radius: 8px;
+        }
+
+        .sidebar .nav-link.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 4px;
+            height: 60%;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 0 2px 2px 0;
+        }
+
+        /* Уведомления в навигации */
+        .nav-notification {
+            position: absolute;
+            top: 0.25rem;
+            right: 0.5rem;
+            background: var(--danger-color);
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            font-size: 0.7rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+
+        /* Material Dashboard Topbar */
+        .topbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            background: #ffffff;
+            border-bottom: 1px solid #e0e0e0;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .topbar-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 100%;
+            padding: 0 24px;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .topbar-toggle {
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .topbar-toggle:hover {
+            background: #f5f5f5;
+            color: #1976d2;
+        }
+
+        .topbar-breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .topbar-breadcrumb .material-icons {
+            font-size: 18px;
+        }
+
+        .topbar-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .topbar-search {
+            position: relative;
+        }
+
+        .search-input {
+            background: #f5f5f5;
+            border: none;
+            border-radius: 20px;
+            padding: 8px 16px 8px 40px;
+            width: 200px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            background: #e8f0fe;
+            box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.2);
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .topbar-action {
+            background: none;
+            border: none;
+            color: #666;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+        }
+
+        .topbar-action:hover {
+            background: #f5f5f5;
+            color: #1976d2;
+        }
+
+        /* Стили для бейджей статусов */
+        .status-badge {
+            padding: 2px 8px;
+            border-radius: 8px;
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .status-online {
+            background-color: #4caf50;
+            color: white;
+        }
+        
+        .status-offline {
+            background-color: #344767;
+            color: white;
+        }
+        
+        .status-active {
+            background-color: #4caf50;
+            color: white;
+        }
+        
+        .status-expired {
+            background-color: #f44336;
+            color: white;
+        }
+
+        /* Стили для анимации уведомлений "капля" */
+        .notifications-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        
+        /* Переопределяем стили для кнопки колокольчика в топбаре */
+        .topbar-actions .notifications-toggle {
+            position: static !important;
+            top: auto !important;
+            left: auto !important;
+            background: none !important;
+            border: none !important;
+            width: 40px !important;
+            height: 40px !important;
+            border-radius: 8px !important;
+            box-shadow: none !important;
+        }
+        
+        .topbar-actions .notifications-toggle:hover {
+            transform: none !important;
+            background: #f5f5f5 !important;
+            color: #1976d2 !important;
+        }
+        
+        /* Цвет колокольчика как у остальных иконок */
+        .topbar-actions .notifications-toggle i {
+            color: #666 !important;
+        }
+        
+        /* Бейдж на колокольчике */
+        .topbar-actions .notifications-toggle {
+            position: relative;
+        }
+        
+        .topbar-actions .notifications-toggle .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #f44336;
+            color: white;
+            border-radius: 50%;
+            min-width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 600;
+            border: 2px solid white;
+            box-shadow: 0 2px 8px rgba(244, 67, 54, 0.3);
+            z-index: 10;
+        }
+        
+        .topbar-actions .notifications-toggle .notification-badge:empty {
+            display: none;
+        }
+        
+        /* Стили для настроек */
+        .settings-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        
+        .settings-dropdown-icons {
+            position: absolute;
+            top: 50px;
+            right: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-20px) scale(0.8);
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            z-index: 1000;
+        }
+        
+        .settings-dropdown-icons.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+        }
+        
+        .settings-icon {
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            text-decoration: none;
+            color: #344767;
+            transition: all 0.3s ease;
+            position: relative;
+            opacity: 0;
+            transform: translateY(-30px) scale(0.5);
+        }
+        
+        .settings-dropdown-icons.show .settings-icon {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        
+        .settings-icon:hover {
+            background: #1976d2;
+            color: white;
+            transform: scale(1.1);
+            box-shadow: 0 6px 25px rgba(25, 118, 210, 0.4);
+        }
+        
+        .settings-icon i {
+            font-size: 24px;
+        }
+        
+        .settings-icon .icon-tooltip {
+            position: absolute;
+            right: 60px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #344767;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+        
+        .settings-icon .icon-tooltip::after {
+            content: '';
+            position: absolute;
+            left: 100%;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 5px solid transparent;
+            border-left-color: #344767;
+        }
+        
+        .settings-icon:hover .icon-tooltip {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Стили для модальных окон уведомлений */
+        .modal-dialog {
+            max-width: 500px;
+        }
+        
+        .modal-content {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+        }
+        
+        .modal-header {
+            background: linear-gradient(135deg, #1976d2 0%, #1565c0 100%);
+            color: white;
+            border: none;
+            padding: 1rem 1.5rem;
+        }
+        
+        .modal-title {
+            font-size: 1rem;
+            font-weight: 400;
+            margin: 0;
+        }
+        
+        .btn-close {
+            filter: invert(1);
+            opacity: 0.8;
+        }
+        
+        .btn-close:hover {
+            opacity: 1;
+        }
+        
+        .modal-body {
+            padding: 1.5rem;
+            background: #ffffff;
+        }
+        
+        .modal-footer {
+            background: #f8f9fa;
+            border: none;
+            padding: 1rem 1.5rem;
+        }
+        
+        /* Стили для контента модальных окон */
+        .modal-body p {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-bottom: 1rem;
+            font-weight: 300;
+        }
+        
+        .modal-body .list-group {
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .modal-body .list-group-item {
+            border: none;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 0.6rem 0.8rem;
+            font-size: 0.75rem;
+            font-weight: 300;
+        }
+        
+        .modal-body .list-group-item:last-child {
+            border-bottom: none;
+        }
+        
+        .modal-body .badge {
+            font-size: 0.65rem;
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-weight: 400;
+        }
+        
+        .modal-body .btn {
+            font-size: 0.7rem;
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            font-weight: 300;
+        }
+        
+        .modal-body .btn-sm {
+            font-size: 0.65rem;
+            padding: 0.25rem 0.5rem;
+            font-weight: 300;
+        }
+        
+        /* Стили для кнопок в модальных окнах */
+        .modal-footer .btn {
+            font-size: 0.75rem;
+            padding: 0.25rem 0.8rem;
+            border-radius: 6px;
+            font-weight: 300;
+        }
+        
+        .modal-footer .btn-primary {
+            background: #1976d2;
+            border: none;
+        }
+        
+        .modal-footer .btn-primary:hover {
+            background: #1565c0;
+        }
+        
+        /* Убираем градиент с кнопок в списках модальных окон */
+        .modal-body .btn-primary {
+            background: #1976d2;
+            border: none;
+        }
+        
+        .modal-body .btn-primary:hover {
+            background: #1565c0;
+        }
+        
+        .modal-footer .btn-secondary {
+            background: #64748b;
+            border: none;
+            color: white;
+        }
+        
+        .modal-footer .btn-secondary:hover {
+            background: #475569;
+        }
+        
+        /* Анимация появления модального окна */
+        .modal.fade .modal-dialog {
+            transform: translate(0, -50px);
+            transition: transform 0.3s ease-out;
+        }
+        
+        .modal.show .modal-dialog {
+            transform: translate(0, 0);
+        }
+        
+        /* Стили для пустых состояний */
+        .modal-body .text-muted {
+            color: #94a3b8 !important;
+            font-size: 0.85rem;
+            text-align: center;
+            padding: 2rem 1rem;
+        }
+        
+        .notifications-dropdown-icons {
+            position: absolute;
+            top: 50px;
+            right: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-20px) scale(0.8);
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            z-index: 1000;
+        }
+        
+        .notifications-dropdown-icons.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+        }
+        
+        .notification-icon {
+            width: 50px;
+            height: 50px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+            text-decoration: none;
+            color: #344767;
+            transition: all 0.3s ease;
+            position: relative;
+            opacity: 0;
+            transform: translateY(-30px) scale(0.5);
+        }
+        
+        .notifications-dropdown-icons.show .notification-icon {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        
+        .notification-icon:hover {
+            background: #1976d2;
+            color: white;
+            transform: scale(1.1);
+            box-shadow: 0 6px 25px rgba(25, 118, 210, 0.4);
+        }
+        
+        .notification-icon i {
+            font-size: 24px;
+        }
+        
+        .icon-tooltip {
+            position: absolute;
+            right: 60px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: #344767;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            pointer-events: none;
+        }
+        
+        .icon-tooltip::after {
+            content: '';
+            position: absolute;
+            left: 100%;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 5px solid transparent;
+            border-left-color: #344767;
+        }
+        
+        .notification-icon:hover .icon-tooltip {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        /* Бейджи уведомлений на выезжающих иконках */
+        .notification-icon .notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #f44336;
+            color: white;
+            border-radius: 50%;
+            min-width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 600;
+            border: 2px solid white;
+            box-shadow: 0 2px 8px rgba(244, 67, 54, 0.3);
+            z-index: 10;
+        }
+        
+        .notification-icon .notification-badge:empty {
+            display: none;
+        }
+        
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Стили для выпадающего меню настроек */
+        .settings-dropdown {
+            min-width: 220px;
+            border: none;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+            border-radius: 12px;
+            padding: 8px 0;
+            animation: slideDown 0.3s ease-out;
+        }
+        
+        .settings-dropdown .dropdown-item {
+            padding: 12px 20px;
+            font-size: 14px;
+            color: #344767;
+            transition: all 0.2s ease;
+            border: none;
+            display: flex;
+            align-items: center;
+        }
+        
+        .settings-dropdown .dropdown-item:hover {
+            background: linear-gradient(135deg, #1976d2 0%, #1565c0 100%);
+            color: white;
+            transform: translateX(4px);
+        }
+        
+        .settings-dropdown .dropdown-item i {
+            font-size: 18px;
+            margin-right: 12px;
+            width: 20px;
+            text-align: center;
+        }
+
+        /* Основной контент */
+        .main-content {
+            background-color: var(--bg-secondary);
+            min-height: 100vh;
+            padding-bottom: 2rem;
+            transition: all 0.3s ease;
+            margin-left: 282px;
+            padding-top: 80px; /* Отступ для топбара */
+            margin-right: 0;
+            width: calc(100vw - 282px);
+        }
+
+        /* Убираем отступы при сворачивании панели */
+        .sidebar.collapsed + .main-content {
+            margin-left: 86px; /* 16px внешний отступ + 70px ширина */
+            padding-left: 0;
+            width: calc(100vw - 86px);
+        }
+
+        /* Карточки */
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--card-shadow);
+            transition: var(--transition-base);
+            overflow: hidden;
+            margin-bottom: var(--spacing-lg);
+            position: relative;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+            opacity: 0;
+            transition: var(--transition-base);
+        }
+
+        .card:hover {
+            transform: translateY(-4px) scale(1.01);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            border-color: var(--primary-color);
+        }
+
+        .card:hover::before {
+            opacity: 1;
+        }
+
+        .card-header {
+            background-color: var(--header-bg);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 1.25rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--header-text);
+        }
+
+        .card-body {
+            padding: 1.25rem;
+        }
+
+        .stat-card {
+            background: var(--stat-card-bg);
+            color: white;
+            position: relative;
+            z-index: 1;
+            overflow: hidden;
+            border: none !important;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            left: 0;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 50%, transparent 100%);
+            z-index: -1;
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+            z-index: -1;
+            transition: var(--transition-slow);
+            transform: scale(0);
+        }
+
+        .stat-card:hover::after {
+            transform: scale(1.5);
+        }
+
+        .stat-card .stat-icon {
+            font-size: var(--font-size-4xl);
+            opacity: 0.3;
+            position: absolute;
+            bottom: var(--spacing-md);
+            right: var(--spacing-md);
+            transition: var(--transition-base);
+        }
+
+        .stat-card:hover .stat-icon {
+            opacity: 0.5;
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        .stat-card .stat-value {
+            font-size: var(--font-size-3xl);
+            font-weight: 700;
+            margin-bottom: var(--spacing-xs);
+            position: relative;
+            z-index: 2;
+        }
+
+        .stat-card .stat-label {
+            font-size: var(--font-size-sm);
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Таблицы */
+        .table {
+            color: var(--text-primary);
+            border-collapse: separate;
+            border-spacing: 0;
+            width: 100%;
+            border-radius: 0.5rem;
+            overflow: hidden;
+            font-size: 0.875rem;
+        }
+
+        .table thead th {
+            background-color: var(--header-bg);
+            border-bottom: 2px solid var(--border-color);
+            padding: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+            color: var(--header-text);
+        }
+
+        .table tbody td {
+            padding: 1rem;
+            vertical-align: middle;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .table-striped > tbody > tr:nth-of-type(odd) > td {
+            background-color: var(--bg-secondary);
+        }
+
+        .table tbody tr:hover td {
+            background-color: rgba(0, 0, 0, 0.02);
+        }
+
+        [data-theme="dark"] .table tbody tr:hover td {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        /* Формы */
+        .form-control, .form-select {
+            background-color: var(--card-bg);
+            border-color: var(--border-color);
+            color: var(--text-primary);
+            border-radius: 0.5rem;
+            padding: 0.75rem 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus, .form-select:focus {
+            background-color: var(--card-bg);
+            border-color: var(--primary-color);
+            color: var(--text-primary);
+            box-shadow: 0 0 0 0.25rem rgba(58, 134, 255, 0.25);
+        }
+
+        /* Кнопки */
+        .btn {
+            border-radius: var(--radius-md);
+            padding: var(--spacing-sm) var(--spacing-lg);
+            font-weight: 500;
+            font-size: var(--font-size-sm);
+            transition: var(--transition-base);
+            box-shadow: var(--btn-shadow);
+            position: relative;
+            overflow: hidden;
+            border-width: 2px;
+        }
+
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transition: width 0.6s, height 0.6s;
+            transform: translate(-50%, -50%);
+            z-index: 0;
+        }
+
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .btn span, .btn i {
+            position: relative;
+            z-index: 1;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover, .btn-primary:focus {
+            background-color: var(--primary-hover);
+            border-color: var(--primary-hover);
+            color: white;
+            box-shadow: 0 4px 12px rgba(30, 64, 175, 0.3);
+        }
+
+        .btn-success {
+            background-color: var(--success-color);
+            border-color: var(--success-color);
+        }
+
+        .btn-success:hover {
+            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.3);
+        }
+
+        .btn-danger {
+            background-color: var(--danger-color);
+            border-color: var(--danger-color);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
+        }
+
+        .btn-outline-primary {
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+            background: transparent;
+        }
+
+        .btn-outline-primary:hover {
+            background-color: var(--primary-color);
+            color: white;
+            transform: translateY(-2px) scale(1.02);
+        }
+
+        .btn-outline-secondary {
+            color: var(--text-secondary);
+            border-color: var(--border-color);
+            background: transparent;
+        }
+
+        .btn-outline-secondary:hover {
+            background-color: var(--text-secondary);
+            color: white;
+            border-color: var(--text-secondary);
+        }
+
+        /* Модальные окна */
+        .modal-content {
+            background-color: var(--card-bg);
+            border-color: var(--border-color);
+            border-radius: 0.75rem;
+            box-shadow: var(--modal-shadow);
+            overflow: hidden;
+        }
+
+        .modal-header {
+            background-color: var(--header-bg);
+            border-bottom-color: var(--border-color);
+            padding: 1rem 1.25rem;
+            color: var(--header-text);
+        }
+
+        .modal-body {
+            padding: 1.25rem;
+        }
+
+        .modal-footer {
+            border-top-color: var(--border-color);
+            padding: 1rem 1.25rem;
+        }
+
+        /* Бейджи */
+        .badge {
+            padding: 0.4em 0.6em;
+            font-weight: 500;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+        }
+
+        .badge.bg-primary {
+            background-color: var(--primary-color) !important;
+        }
+
+        .badge.bg-success {
+            background-color: var(--success-color) !important;
+        }
+
+        .badge.bg-warning {
+            background-color: var(--warning-color) !important;
+            color: #000;
+        }
+
+        .badge.bg-danger {
+            background-color: var(--danger-color) !important;
+        }
+
+        .badge.bg-info {
+            background-color: var(--info-color) !important;
+        }
+
+        /* Кнопка переключения темы */
+        .theme-toggle {
+            position: fixed !important;
+            top: 70px !important;
+            right: 20px !important;
+            left: auto !important;
+            z-index: 1000;
+            background: var(--card-bg);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--card-shadow);
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1) rotate(15deg);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Простые эффекты для колокольчика/бейджей */
+        [data-role="global-badge"].has-unread { 
+            background: #d00; 
+            color:#fff; 
+        }
+                .pulse {
+            animation: pulse 1s ease;
+        }
+        @keyframes pulse {
+            0%{transform:scale(1)}
+            50%{transform:scale(1.1)}
+            100%{transform:scale(1)}
+        }
+        
+        .new-item-highlight {
+            animation: newItemGlow 2s ease-in-out;
+            border: 2px solid #dc3545 !important;
+            box-shadow: 0 0 10px rgba(220, 53, 69, 0.5) !important;
+        }
+        
+        @keyframes newItemGlow {
+            0% { box-shadow: 0 0 5px rgba(220, 53, 69, 0.3); }
+            50% { box-shadow: 0 0 20px rgba(220, 53, 69, 0.8); }
+            100% { box-shadow: 0 0 10px rgba(220, 53, 69, 0.5); }
+        }
+
+        .theme-toggle i {
+            color: var(--text-primary);
+            font-size: 1.25rem;
+        }
+        
+        /* Кнопка новых сообщений */
+        .messages-toggle {
+            position: fixed !important;
+            top: 120px !important;
+            right: 20px !important;
+            left: auto !important;
+            z-index: 1100;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .messages-toggle:hover {
+            transform: scale(1.1) rotate(15deg);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .messages-toggle i {
+            color: var(--text-primary);
+            font-size: 1.25rem;
+        }
+        
+        .messages-toggle .messages-count {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #dc2626;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Кнопки уведомлений */
+        .notifications-toggle {
+            position: fixed !important;
+            top: 20px !important;
+            left: auto !important;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex !important;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: var(--card-shadow);
+        }
+        
+        .notifications-toggle:hover {
+            transform: scale(1.1) rotate(15deg);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .notifications-toggle i {
+            color: var(--text-primary);
+            font-size: 1.25rem;
+        }
+        
+        .notifications-toggle .notifications-count {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: #dc2626;
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        /* Позиционирование кнопок */
+        #ticketsToggle {
+            right: 10px !important;
+            top: 60px !important;
+            left: auto !important;
+        }
+        
+        #usersToggle {
+            right: 10px !important;
+            top: 110px !important;
+            left: auto !important;
+        }
+        
+        #subscriptionsToggle {
+            right: 10px !important;
+            top: 160px !important;
+            left: auto !important;
+        }
+        
+        #messagesToggle {
+            right: 10px !important;
+            top: 210px !important;
+            left: auto !important;
+        }
+        
+        #settingsToggle {
+            right: 10px !important;
+            top: 260px !important;
+            left: auto !important;
+        }
+
+        /* Уведомления */
+        .toast {
+            background-color: var(--card-bg);
+            border: none;
+            border-radius: 0.75rem;
+            box-shadow: var(--card-shadow);
+        }
+
+        .toast-header {
+            background-color: transparent;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .toast-body {
+            color: var(--text-primary);
+        }
+
+        /* Пагинация */
+        .pagination .page-link {
+            color: var(--primary-color);
+            background-color: var(--card-bg);
+            border-color: var(--border-color);
+        }
+
+        .pagination .page-item.active .page-link {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+            color: white;
+        }
+
+        /* Современные анимации */
+        @keyframes fadeIn {
+            from { 
+                opacity: 0; 
+                transform: translateY(20px);
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideInFromRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideInFromLeft {
+            from {
+                transform: translateX(-100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes scaleIn {
+            from { 
+                transform: scale(0.9);
+                opacity: 0;
+            }
+            to { 
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(30px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200px 0; }
+            100% { background-position: calc(200px + 100%) 0; }
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-10px);
+            }
+            60% {
+                transform: translateY(-5px);
+            }
+        }
+
+        @keyframes modernPulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Классы анимаций */
+        .fade-in {
+            animation: fadeIn 0.5s var(--transition-base);
+        }
+
+        .slide-in-right {
+            animation: slideInFromRight 0.5s ease-out;
+        }
+
+        .slide-in-left {
+            animation: slideInFromLeft 0.5s ease-out;
+        }
+
+        .slide-up {
+            animation: slideUp 0.4s ease-out;
+        }
+
+        .scale-in {
+            animation: scaleIn 0.3s ease-out;
+        }
+
+        .bounce {
+            animation: bounce 1s ease-in-out;
+        }
+
+        .modern-pulse {
+            animation: modernPulse 2s infinite;
+        }
+
+        /* Эффект загрузки */
+        .loading-shimmer {
+            background: linear-gradient(90deg, var(--bg-secondary) 25%, var(--border-color) 50%, var(--bg-secondary) 75%);
+            background-size: 200px 100%;
+            animation: shimmer 1.5s infinite;
+        }
+
+        /* Hover эффекты */
+        .hover-lift {
+            transition: var(--transition-base);
+        }
+
+        .hover-lift:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .hover-glow:hover {
+            box-shadow: 0 0 20px rgba(30, 64, 175, 0.3);
+        }
+
+        /* Компактная форма для уведомлений */
+        .compact-form {
+            padding: var(--spacing-lg) !important;
+        }
+
+        .compact-form .form-label {
+            font-size: var(--font-size-sm);
+            font-weight: 500;
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .compact-form .form-control,
+        .compact-form .form-select {
+            font-size: var(--font-size-sm);
+            padding: var(--spacing-xs) var(--spacing-sm);
+            border-radius: var(--radius-sm);
+        }
+
+        .compact-form .form-text {
+            font-size: var(--font-size-xs);
+            color: var(--text-secondary);
+            margin-top: var(--spacing-xs);
+        }
+
+        .compact-form .mb-3 {
+            margin-bottom: var(--spacing-md) !important;
+        }
+
+        .compact-form textarea.form-control {
+            min-height: 100px;
+        }
+
+        .compact-form .btn {
+            font-size: var(--font-size-sm);
+            padding: var(--spacing-xs) var(--spacing-md);
+        }
+
+        .compact-form .form-check-label {
+            font-size: var(--font-size-sm);
+        }
+
+        .compact-form .card-header h6 {
+            font-size: var(--font-size-base);
+        }
+
+        /* Компактные кнопки */
+        .compact-btn {
+            padding: var(--spacing-xs) var(--spacing-sm) !important;
+            font-size: var(--font-size-xs) !important;
+        }
+
+        /* Компактная таблица платежей */
+        .payments-table {
+            font-size: 0.85rem;
+        }
+
+        .payments-table .badge {
+            font-size: 0.7rem;
+        }
+
+        .payments-table .small-text {
+            font-size: 0.75rem;
+        }
+
+        .payments-table .medium-text {
+            font-size: 0.8rem;
+        }
+
+        /* Ширина колонок */
+        .w-8 { width: 8%; }
+        .w-10 { width: 10%; }
+        .w-12 { width: 12%; }
+        .w-15 { width: 15%; }
+        .w-20 { width: 20%; }
+
+        /* Стили для тостов */
+        .toast {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            box-shadow: var(--card-shadow);
+            color: var(--text-primary);
+        }
+
+        .toast-header {
+            background-color: var(--header-bg);
+            border-bottom-color: var(--border-color);
+            color: var(--header-text);
+        }
+
+        .toast-success {
+            border-left: 4px solid var(--success-color);
+        }
+
+        .toast-warning {
+            border-left: 4px solid var(--warning-color);
+        }
+
+        .toast-danger {
+            border-left: 4px solid var(--danger-color);
+        }
+
+        .toast-info {
+            border-left: 4px solid var(--info-color);
+        }
+
+        /* Адаптивность */
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -100%;
+                transition: left 0.3s ease;
+                z-index: 1000;
+            }
+
+            .sidebar.show {
+                left: 0;
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .card-body {
+                padding: 1rem;
+            }
+
+            .table {
+                font-size: 0.8rem;
+            }
+
+            .btn {
+                padding: 0.4rem 0.8rem;
+                font-size: 0.8rem;
+            }
+        }
+
+        /* Убираем отступы сверху */
+        .container-fluid {
+            padding-top: 0 !important;
+        }
+        
+        .row {
+            margin-top: 0 !important;
+        }
+        
+        /* Дополнительно убираем отступы у заголовков страниц */
+        .main-content .container-fluid > div:first-child {
+            margin-top: 0 !important;
+            padding-top: 0 !important;
+        }
+        
+        /* Убираем отступы у карточек фильтров */
+        .filter-card {
+            margin-top: 0 !important;
+        }
+        
+        @media (max-width: 576px) {
+            .container-fluid {
+                padding: 0.5rem;
+            }
+
+            .card-header {
+                padding: 0.75rem 1rem;
+            }
+
+            .modal-body {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Боковая панель -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse" id="sidebar">
+                <div class="position-sticky">
+                    
+                    <div class="text-center mb-4 sidebar-header">
+                        <div class="d-flex align-items-center justify-content-center mb-2">
+                            <img src="{{ url_for('static', filename='images/seavpn-logo.svg') }}" alt="SeaVPN" style="width: 32px; height: 32px; margin-right: 8px;">
+                            <h4 class="text-white mb-0">SeaVPN</h4>
+                        </div>
+                    </div>
+                    
+                    <!-- Логотип для свернутого режима -->
+                    <div class="text-center mb-3 collapsed-wave" style="display: none;">
+                        <img src="{{ url_for('static', filename='images/seavpn-logo.svg') }}" alt="SeaVPN" style="width: 32px; height: 32px;">
+                    </div>
+                    
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
+                                <span class="material-icons me-2">dashboard</span>
+                                <span>Дашборд</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'users' %}active{% endif %}" href="{{ url_for('users') }}">
+                                <span class="material-icons me-2">group</span>
+                                <span>Пользователи</span>
+                                <span class="nav-notification" id="usersNotification" style="display: none;">0</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'subscriptions' %}active{% endif %}" href="{{ url_for('subscriptions') }}">
+                                <span class="material-icons me-2">vpn_key</span>
+                                <span>Подписки</span>
+                                <span class="nav-notification" id="subscriptionsNotification" style="display: none;">0</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'tickets' %}active{% endif %}" href="{{ url_for('tickets') }}">
+                                <span class="material-icons me-2">confirmation_number</span>
+                                <span>Тикеты</span>
+                                <span class="nav-notification" id="ticketsNotification" style="display: none;">0</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'admins' %}active{% endif %}" href="{{ url_for('admins') }}">
+                                <span class="material-icons me-2">admin_panel_settings</span>
+                                <span>Администраторы</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'notifications' %}active{% endif %}" href="{{ url_for('notifications') }}">
+                                <span class="material-icons me-2">campaign</span>
+                                <span>Уведомления</span>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'payments' %}active{% endif %}" href="{{ url_for('payments') }}">
+                                <span class="material-icons me-2">credit_card</span>
+                                <span>Платежи</span>
+                            </a>
+                        </li>
+
+                    </ul>
+                    
+                    <hr class="text-white-50">
+                    
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Material Dashboard Topbar -->
+            <nav class="topbar" id="topbar">
+                <div class="topbar-content">
+                    <div class="topbar-left">
+                        <button class="topbar-toggle" id="topbarSidebarToggle" title="Показать/скрыть боковое меню">
+                            <i class="material-icons">menu</i>
+                        </button>
+                        <div class="topbar-breadcrumb">
+                            <span class="material-icons">home</span>
+                            <span>/</span>
+                            <span id="currentPage">Дашборд</span>
+                        </div>
+                    </div>
+                    <div class="topbar-right">
+                        <div class="topbar-search">
+                            <input type="text" placeholder="Найти..." class="search-input" id="globalSearch">
+                            <i class="material-icons">search</i>
+                        </div>
+                        <div class="topbar-actions">
+                            <button class="topbar-action" onclick="toggleTheme()" title="Переключить тему">
+                                <i class="fas fa-moon" id="theme-icon"></i>
+                            </button>
+                            <div class="notifications-container">
+                                <button class="topbar-action notifications-toggle" title="Уведомления" onclick="toggleNotifications()">
+                                    <i class="material-icons">notifications</i>
+                                    <span class="notification-badge" id="totalNotifications" style="display: none;">0</span>
+                                </button>
+                                <div class="notifications-dropdown-icons" id="notificationsIcons">
+                                    <a href="#" class="notification-icon" data-delay="0" onclick="showNewMessagesModal(); return false;">
+                                        <i class="material-icons">message</i>
+                                        <span class="notification-badge" id="dropdownMessagesNotification" style="display: none;">0</span>
+                                        <span class="icon-tooltip">Сообщения</span>
+                                    </a>
+                                    <a href="#" class="notification-icon" data-delay="100" onclick="showNewTicketsModal(); return false;">
+                                        <i class="material-icons">receipt_long</i>
+                                        <span class="notification-badge" id="dropdownTicketsNotification" style="display: none;">0</span>
+                                        <span class="icon-tooltip">Тикеты</span>
+                                    </a>
+                                    <a href="#" class="notification-icon" data-delay="200" onclick="showNewUsersModal(); return false;">
+                                        <i class="material-icons">group</i>
+                                        <span class="notification-badge" id="dropdownUsersNotification" style="display: none;">0</span>
+                                        <span class="icon-tooltip">Пользователи</span>
+                                    </a>
+                                    <a href="#" class="notification-icon" data-delay="300" onclick="showNewSubscriptionsModal(); return false;">
+                                        <i class="material-icons">vpn_key</i>
+                                        <span class="notification-badge" id="dropdownSubscriptionsNotification" style="display: none;">0</span>
+                                        <span class="icon-tooltip">Подписки</span>
+                                    </a>
+                                    <a href="{{ url_for('notifications') }}" class="notification-icon" data-delay="400">
+                                        <i class="material-icons">send</i>
+                                        <span class="notification-badge" id="dropdownRequestsNotification" style="display: none;">0</span>
+                                        <span class="icon-tooltip">Запросы</span>
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="settings-container">
+                                <button class="topbar-action settings-toggle" title="Настройки" onclick="toggleSettings()">
+                                    <i class="material-icons">settings</i>
+                                </button>
+                                <div class="settings-dropdown-icons" id="settingsIcons">
+                                    <a href="#" class="settings-icon" data-delay="0" onclick="showNotificationSettings(); return false;">
+                                        <i class="material-icons">notifications</i>
+                                        <span class="icon-tooltip">Настройки уведомлений</span>
+                                    </a>
+                                    <a href="#" class="settings-icon" data-delay="100" onclick="showRecoveryRequestsModal(); return false;">
+                                        <i class="material-icons">security</i>
+                                        <span class="icon-tooltip">Запросы восстановления</span>
+                                    </a>
+                                </div>
+                            </div>
+                            <div class="dropdown">
+                                <button class="topbar-action" title="Профиль" data-bs-toggle="dropdown">
+                                    <i class="material-icons">account_circle</i>
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><a class="dropdown-item" href="/logout"><i class="material-icons me-2">logout</i>Выйти</a></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Основной контент -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 main-content" style="position: relative;">
+                
+                
+                
+                <div class="pb-2 mb-3">
+                    {% block content %}{% endblock %}
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js" integrity="sha256-2Pmvv0kuTBOenSvLm6bvfBSSHrUJ+3A7x6P5Ebd07/g=" crossorigin="anonymous"></script>
+    
+    <!-- Контейнер для уведомлений -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1500;" id="toastContainer">
+        <!-- Здесь будут появляться уведомления -->
+    </div>
+    
+    <!-- Модальное окно новых сообщений -->
+    <div class="modal fade" id="newMessagesModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Новые сообщения в тикетах</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="newMessagesContent">
+                    <!-- Контент будет загружен динамически -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно новых тикетов -->
+    <div class="modal fade" id="newTicketsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Новые тикеты</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="newTicketsContent">
+                    <!-- Контент будет загружен динамически -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    <a href="/tickets" class="btn btn-primary" onclick="goToTicketsWithHighlight()">Перейти к тикетам</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно новых пользователей -->
+    <div class="modal fade" id="newUsersModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Новые пользователи</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="newUsersContent">
+                    <!-- Контент будет загружен динамически -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    <a href="/users" class="btn btn-primary">Перейти к пользователям</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно профиля пользователя -->
+    <div class="modal fade" id="userDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Профиль пользователя</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="userDetailsContent">
+                    <!-- Контент будет загружен динамически -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно новых подписок -->
+    <div class="modal fade" id="newSubscriptionsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Новые подписки</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="newSubscriptionsContent">
+                    <!-- Контент будет загружен динамически -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Закрыть</button>
+                    <a href="/subscriptions" class="btn btn-primary">Перейти к подпискам</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно настроек уведомлений -->
+    <div class="modal fade" id="notificationSettingsModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Настройки уведомлений</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="notificationSettingsForm">
+                        <div class="mb-3">
+                            <h6>Общие настройки</h6>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="notificationsEnabled" checked>
+                                <label class="form-check-label" for="notificationsEnabled">
+                                    Включить уведомления
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="soundsEnabled" checked>
+                                <label class="form-check-label" for="soundsEnabled">
+                                    Включить звуки
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <h6>Типы уведомлений</h6>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="newTicketNotifications" checked>
+                                <label class="form-check-label" for="newTicketNotifications">
+                                    Новые тикеты
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="newUserNotifications" checked>
+                                <label class="form-check-label" for="newUserNotifications">
+                                    Новые пользователи
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="newSubscriptionNotifications" checked>
+                                <label class="form-check-label" for="newSubscriptionNotifications">
+                                    Новые подписки
+                                </label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="newMessageNotifications" checked>
+                                <label class="form-check-label" for="newMessageNotifications">
+                                    Новые сообщения
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <h6>Звуки уведомлений</h6>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="ticketSoundEnabled" checked>
+                                <label class="form-check-label" for="ticketSoundEnabled">
+                                    Звук для новых тикетов
+                                </label>
+                                <button class="btn btn-sm btn-outline-primary ms-2" onclick="testSound('ticket')" title="Тест звука">
+                                    <i class="fas fa-volume-up"></i>
+                                </button>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="userSoundEnabled" checked>
+                                <label class="form-check-label" for="userSoundEnabled">
+                                    Звук для новых пользователей
+                                </label>
+                                <button class="btn btn-sm btn-outline-primary ms-2" onclick="testSound('user')" title="Тест звука">
+                                    <i class="fas fa-volume-up"></i>
+                                </button>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="subscriptionSoundEnabled" checked>
+                                <label class="form-check-label" for="subscriptionSoundEnabled">
+                                    Звук для новых подписок
+                                </label>
+                                <button class="btn btn-sm btn-outline-primary ms-2" onclick="testSound('subscription')" title="Тест звука">
+                                    <i class="fas fa-volume-up"></i>
+                                </button>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="messageSoundEnabled" checked>
+                                <label class="form-check-label" for="messageSoundEnabled">
+                                    Звук для новых сообщений
+                                </label>
+                                <button class="btn btn-sm btn-outline-primary ms-2" onclick="testSound('message')" title="Тест звука">
+                                    <i class="fas fa-volume-up"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-primary" onclick="saveNotificationSettings()">Сохранить</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно запросов восстановления -->
+    <div class="modal fade" id="recoveryRequestsModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title">
+                        <i class="fas fa-shield-alt me-1"></i>
+                        Запросы восстановления доступа
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Поиск -->
+                    <div class="mb-3">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">
+                                <i class="fas fa-search"></i>
+                            </span>
+                            <input type="text" class="form-control" id="recoverySearchInput" 
+                                   placeholder="Поиск по всем полям..." style="font-size: 0.8rem;">
+                        </div>
+                    </div>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover" style="font-size: 0.8rem;">
+                            <style>
+                                #recoveryRequestsTable tr {
+                                    height: 2rem;
+                                }
+                                #recoveryRequestsTable td {
+                                    padding: 0.3rem 0.5rem;
+                                    vertical-align: middle;
+                                }
+                            </style>
+                            <thead>
+                                <tr>
+                                    <th style="font-size: 0.8rem; width: 5%;">ID</th>
+                                    <th style="font-size: 0.8rem; width: 12%;">Пользователь</th>
+                                    <th style="font-size: 0.8rem; width: 10%;">Тип запроса</th>
+                                    <th style="font-size: 0.8rem; width: 25%;">Причина</th>
+                                    <th style="font-size: 0.8rem; width: 15%;">Контакт</th>
+                                    <th style="font-size: 0.8rem; width: 8%;">Статус</th>
+                                    <th style="font-size: 0.8rem; width: 15%;">Дата</th>
+                                    <th style="font-size: 0.8rem; width: 10%;">Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recoveryRequestsTable">
+                                <!-- Контент будет загружен динамически -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Закрыть</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно для заметок -->
+    <div class="modal fade" id="notesModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="notesModalTitle">
+                        <i class="fas fa-sticky-note me-2"></i>
+                        Заметки
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="notesForm">
+                        <div class="mb-3">
+                            <label for="notesTextarea" class="form-label">
+                                <i class="fas fa-comment me-2"></i>
+                                Заметки (необязательно)
+                            </label>
+                            <textarea class="form-control" id="notesTextarea" rows="4" 
+                                      placeholder="Введите заметки по обработке запроса..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" form="notesForm" class="btn btn-primary">
+                        <i class="fas fa-check me-2"></i>
+                        Подтвердить
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно для просмотра заметок -->
+    <div class="modal fade" id="viewNotesModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-sticky-note me-2"></i>
+                        Заметки администратора
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="fas fa-comment me-2"></i>
+                            Заметки
+                        </label>
+                        <div class="form-control-plaintext" id="viewNotesContent" style="min-height: 100px; background-color: #f8f9fa; border: 1px solid #dee2e6; border-radius: 0.375rem; padding: 0.75rem;"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Закрыть</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модальное окно подтверждения удаления -->
+    <div class="modal fade" id="deleteRecoveryModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Подтверждение удаления
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Вы действительно хотите удалить этот запрос восстановления?</p>
+                    <p class="text-muted small">Это действие нельзя отменить.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Отмена</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="confirmDeleteRecovery()">
+                        <i class="fas fa-trash me-1"></i>Удалить
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Функция переключения темы
+        function toggleTheme() {
+            const body = document.body;
+            const themeIcon = document.getElementById('theme-icon');
+            const currentTheme = body.getAttribute('data-theme');
+            
+            if (currentTheme === 'dark') {
+                body.removeAttribute('data-theme');
+                themeIcon.className = 'fas fa-moon';
+                localStorage.setItem('theme', 'light');
+                showToast('Светлая тема активирована', 'success');
+            } else {
+                body.setAttribute('data-theme', 'dark');
+                themeIcon.className = 'fas fa-sun';
+                localStorage.setItem('theme', 'dark');
+                showToast('Темная тема активирована', 'success');
+            }
+        }
+
+        // Функция сворачивания/разворачивания боковой панели
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const sidebarToggle = document.getElementById('sidebarToggle');
+            const mainContent = document.querySelector('.main-content');
+            const icon = sidebarToggle ? sidebarToggle.querySelector('i') : null;
+            
+            // Для мобильных устройств
+            if (window.innerWidth <= 768) {
+                sidebar.classList.toggle('show');
+                return;
+            }
+            
+            // Для десктопа
+            if (sidebar.classList.contains('collapsed')) {
+                // Разворачиваем панель
+                sidebar.classList.remove('collapsed');
+                // Возвращаем обычную ширину контента
+                mainContent.className = mainContent.className.replace('col-12', 'col-md-9 ms-sm-auto col-lg-10');
+                if (icon) icon.className = 'fas fa-chevron-left'; // Показываем стрелочку влево (для сворачивания)
+                localStorage.setItem('sidebarCollapsed', 'false');
+                showToast('Боковая панель развернута', 'info');
+            } else {
+                // Сворачиваем панель
+                sidebar.classList.add('collapsed');
+                // Растягиваем контент на всю ширину
+                mainContent.className = mainContent.className.replace('col-md-9 ms-sm-auto col-lg-10', 'col-12');
+                if (icon) icon.className = 'fas fa-chevron-right'; // Показываем стрелочку вправо (для разворачивания)
+                localStorage.setItem('sidebarCollapsed', 'true');
+                showToast('Боковая панель свернута', 'info');
+            }
+        }
+        
+        // Закрытие сайдбара при клике вне его на мобильных
+        document.addEventListener('click', function(e) {
+            const sidebar = document.getElementById('sidebar');
+            const toggle = document.getElementById('sidebarToggle');
+            
+            if (window.innerWidth <= 768 && 
+                !sidebar.contains(e.target) && 
+                !toggle.contains(e.target) && 
+                sidebar.classList.contains('show')) {
+                sidebar.classList.remove('show');
+            }
+        });
+        
+        // Глобальный поиск
+        function initGlobalSearch() {
+            const searchInput = document.getElementById('globalSearch');
+            if (searchInput) {
+                searchInput.addEventListener('input', function(e) {
+                    const query = e.target.value.toLowerCase().trim();
+                    if (query.length < 2) return;
+                    
+                    // Здесь будет логика поиска по всем данным
+                    console.log('Поиск:', query);
+                    // TODO: Реализовать поиск по пользователям, подпискам, платежам, тикетам
+                });
+            }
+        }
+
+        // Анимация уведомлений "капля"
+        function toggleNotifications() {
+            const iconsContainer = document.getElementById('notificationsIcons');
+            const isVisible = iconsContainer.classList.contains('show');
+            
+            if (isVisible) {
+                // Скрываем иконки
+                iconsContainer.classList.remove('show');
+                const icons = iconsContainer.querySelectorAll('.notification-icon');
+                icons.forEach((icon, index) => {
+                    setTimeout(() => {
+                        icon.style.opacity = '0';
+                        icon.style.transform = 'translateY(-30px) scale(0.5)';
+                    }, index * 50);
+                });
+            } else {
+                // Показываем иконки
+                iconsContainer.classList.add('show');
+                const icons = iconsContainer.querySelectorAll('.notification-icon');
+                icons.forEach((icon, index) => {
+                    const delay = parseInt(icon.getAttribute('data-delay'));
+                    setTimeout(() => {
+                        icon.style.opacity = '1';
+                        icon.style.transform = 'translateY(0) scale(1)';
+                    }, delay);
+                });
+            }
+        }
+
+        // Анимация настроек "капля"
+        function toggleSettings() {
+            const iconsContainer = document.getElementById('settingsIcons');
+            const isVisible = iconsContainer.classList.contains('show');
+            
+            if (isVisible) {
+                // Скрываем иконки
+                iconsContainer.classList.remove('show');
+                const icons = iconsContainer.querySelectorAll('.settings-icon');
+                icons.forEach((icon, index) => {
+                    setTimeout(() => {
+                        icon.style.opacity = '0';
+                        icon.style.transform = 'translateY(-30px) scale(0.5)';
+                    }, index * 50);
+                });
+            } else {
+                // Показываем иконки
+                iconsContainer.classList.add('show');
+                const icons = iconsContainer.querySelectorAll('.settings-icon');
+                icons.forEach((icon, index) => {
+                    const delay = parseInt(icon.getAttribute('data-delay'));
+                    setTimeout(() => {
+                        icon.style.opacity = '1';
+                        icon.style.transform = 'translateY(0) scale(1)';
+                    }, delay);
+                });
+            }
+        }
+
+        // Обновление общего счетчика уведомлений
+        function updateTotalNotifications() {
+            const messages = parseInt(document.getElementById('messagesNotification')?.textContent || '0');
+            const tickets = parseInt(document.getElementById('ticketsNotification')?.textContent || '0');
+            const users = parseInt(document.getElementById('usersNotification')?.textContent || '0');
+            const subscriptions = parseInt(document.getElementById('subscriptionsNotification')?.textContent || '0');
+            
+            const total = messages + tickets + users + subscriptions;
+            const totalBadge = document.getElementById('totalNotifications');
+            
+            console.log('Total notifications:', { messages, tickets, users, subscriptions, total });
+            
+            if (total > 0) {
+                totalBadge.textContent = total;
+                totalBadge.style.display = 'flex';
+            } else {
+                totalBadge.style.display = 'none';
+            }
+        }
+
+        // Загрузка сохраненной темы при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedTheme = localStorage.getItem('theme');
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (savedTheme === 'dark') {
+                document.body.setAttribute('data-theme', 'dark');
+                themeIcon.className = 'fas fa-sun';
+            } else {
+                themeIcon.className = 'fas fa-moon';
+            }
+            
+            // Инициализация глобального поиска
+            initGlobalSearch();
+
+            // Загружаем состояние боковой панели
+            const sidebarCollapsed = localStorage.getItem('sidebarCollapsed') === 'true';
+            const sidebar = document.getElementById('sidebar');
+            const sidebarToggle = document.getElementById('sidebarToggle');
+            const mainContent = document.querySelector('.main-content');
+            const toggleIcon = sidebarToggle ? sidebarToggle.querySelector('i') : null;
+            
+            if (sidebarCollapsed) {
+                sidebar.classList.add('collapsed');
+                // Растягиваем контент на всю ширину
+                mainContent.className = mainContent.className.replace('col-md-9 ms-sm-auto col-lg-10', 'col-12');
+                if (toggleIcon) toggleIcon.className = 'fas fa-chevron-right'; // Свернута - показываем стрелочку вправо (для разворачивания)
+            } else {
+                if (toggleIcon) toggleIcon.className = 'fas fa-chevron-left'; // Развернута - показываем стрелочку влево (для сворачивания)
+            }
+            
+            // Загружаем настройки уведомлений
+            loadNotificationSettings();
+            
+            // Инициализируем Socket.IO
+            initSocketIO();
+            
+            // Загружаем начальное количество запросов восстановления
+            loadRecoveryRequestsCount();
+
+            // Кнопка сворачивания удалена, используем только toggle в топбаре
+
+            // Topbar sidebar toggle
+            const topbarSidebarToggle = document.getElementById('topbarSidebarToggle');
+            if (topbarSidebarToggle) {
+                topbarSidebarToggle.addEventListener('click', function() {
+                    const sidebar = document.getElementById('sidebar');
+                    if (window.innerWidth <= 1024) {
+                        // На пол-экрана и мобильных - показываем/скрываем
+                        sidebar.classList.toggle('show');
+                    } else {
+                        // На полном экране - сворачиваем/разворачиваем
+                        toggleSidebar();
+                    }
+                });
+            }
+        });
+        
+        /**
+         * Показывает красивое уведомление
+         * @param {string} message - Текст сообщения
+         * @param {string} type - Тип уведомления: success, error, warning, info
+         * @param {number} duration - Длительность показа в миллисекундах (по умолчанию 3000)
+         */
+        function showToast(message, type = 'info', duration = 3000) {
+            // Определяем иконку и цвет в зависимости от типа
+            let icon, bgColor;
+            
+            switch (type) {
+                case 'success':
+                    icon = 'fa-check-circle';
+                    bgColor = 'bg-success';
+                    break;
+                case 'error':
+                    icon = 'fa-exclamation-circle';
+                    bgColor = 'bg-danger';
+                    break;
+                case 'warning':
+                    icon = 'fa-exclamation-triangle';
+                    bgColor = 'bg-warning';
+                    break;
+                case 'info':
+                default:
+                    icon = 'fa-info-circle';
+                    bgColor = 'bg-info';
+                    break;
+            }
+            
+            // Генерируем уникальный ID для уведомления
+            const toastId = 'toast-' + Date.now();
+            
+            // Создаем HTML для уведомления
+            const toastHtml = `
+                <div id="${toastId}" class="toast fade-in" role="alert" aria-live="assertive" aria-atomic="true">
+                    <div class="toast-header ${bgColor} text-white">
+                        <i class="fas ${icon} me-2"></i>
+                        <strong class="me-auto">${type === 'error' ? 'Ошибка' : type === 'success' ? 'Успех' : type === 'warning' ? 'Предупреждение' : 'Информация'}</strong>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+                    </div>
+                    <div class="toast-body">
+                        ${message}
+                    </div>
+                </div>
+            `;
+            
+            // Добавляем уведомление в контейнер
+            document.getElementById('toastContainer').insertAdjacentHTML('beforeend', toastHtml);
+            
+            // Инициализируем Toast
+            const toastElement = document.getElementById(toastId);
+            const toast = new bootstrap.Toast(toastElement, {
+                autohide: true,
+                delay: duration
+            });
+            
+            // Показываем уведомление
+            toast.show();
+            
+            // Удаляем элемент после скрытия
+            toastElement.addEventListener('hidden.bs.toast', function() {
+                toastElement.remove();
+            });
+        }
+        
+        // Функции для управления уведомлениями в навигации
+        function updateNotification(type, count) {
+            // Обновляем бейдж в боковой панели
+            const notificationElement = document.getElementById(type + 'Notification');
+            console.log('Updating notification:', type, count, notificationElement);
+            if (notificationElement) {
+                if (count > 0) {
+                    notificationElement.textContent = count;
+                    notificationElement.style.display = 'flex';
+                } else {
+                    // Не скрываем элемент, только обнуляем счетчик
+                    notificationElement.textContent = '0';
+                    notificationElement.style.display = 'none';
+                }
+            } else {
+                console.error('Element not found:', type + 'Notification');
+            }
+            
+            // Обновляем бейдж в выезжающих иконках
+            const dropdownElement = document.getElementById('dropdown' + type.charAt(0).toUpperCase() + type.slice(1) + 'Notification');
+            if (dropdownElement) {
+                if (count > 0) {
+                    dropdownElement.textContent = count;
+                    dropdownElement.style.display = 'flex';
+                } else {
+                    dropdownElement.textContent = '0';
+                    dropdownElement.style.display = 'none';
+                }
+            }
+            
+            // Обновляем общий счетчик
+            updateTotalNotifications();
+        }
+        
+        function clearNotification(type) {
+            updateNotification(type, 0);
+        }
+        
+        // Функция для показа уведомления о новом тикете
+        function showNewTicketNotification() {
+            showToast('Новый тикет! Проверьте раздел "Тикеты"', 'warning', 5000);
+        }
+        
+        // Функция для показа уведомления о новом пользователе
+        function showNewUserNotification() {
+            showToast('Новый пользователь зарегистрирован!', 'info', 4000);
+        }
+        
+        // Функция для показа уведомления о новой подписке
+        function showNewSubscriptionNotification() {
+            showToast('Новая подписка активирована!', 'success', 4000);
+        }
+        
+        // Проверка новых уведомлений каждые 30 секунд
+        setInterval(function() {
+            checkNewNotifications();
+        }, 30000);
+        
+        // Функция проверки новых уведомлений
+        function checkNewNotifications() {
+            fetch('/api/notifications/count')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        updateNotification('tickets', data.tickets || 0);
+                        updateNotification('users', data.users || 0);
+                        updateNotification('subscriptions', data.subscriptions || 0);
+                        
+                        // Обновляем кнопки уведомлений
+                        updateNotificationsToggle('tickets', data.tickets || 0);
+                        updateNotificationsToggle('users', data.users || 0);
+                        updateNotificationsToggle('subscriptions', data.subscriptions || 0);
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка при проверке уведомлений:', error);
+                });
+            
+            // Проверяем новые сообщения
+            fetch('/api/notifications/new-messages')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Обновляем счетчик только если есть новые сообщения
+                        const totalMessages = data.total_new_messages || 0;
+                        if (totalMessages > 0) {
+                            updateMessagesToggle(totalMessages);
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка при проверке новых сообщений:', error);
+                });
+        }
+        
+        // Проверяем уведомления при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            checkNewNotifications();
+        });
+        
+        // Функция для показа модального окна новых сообщений
+        function showNewMessagesModal() {
+            fetch('/api/notifications/new-messages')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        let content = '';
+                        
+                        if (data.tickets_with_new_messages.length === 0) {
+                            content = '<p class="text-muted">Новых сообщений нет</p>';
+                        } else {
+                            content = `<p class="mb-3">У вас ${data.tickets_with_new_messages.length} тикетов с новыми сообщениями:</p>`;
+                            content += '<div class="list-group" id="newMessagesList">';
+                            data.tickets_with_new_messages.forEach(ticket => {
+                                content += `
+                                    <div class="list-group-item d-flex justify-content-between align-items-center" id="nm_item_${ticket.ticket_id}">
+                                        <div>
+                                            <strong>Тикет #${ticket.ticket_number}</strong><br>
+                                            <small class="text-muted">От: ${ticket.user_name}</small><br>
+                                            <small class="text-muted">Тема: ${ticket.subject}</small><br>
+                                            <small class="text-muted">Последнее сообщение: ${ticket.last_message_preview}</small>
+                                        </div>
+                                        <div class="text-end">
+                                            <span class="badge bg-danger rounded-pill">${ticket.new_messages_count} новых</span>
+                                            <br>
+                                            <button class="btn btn-primary btn-sm mt-2" onclick="viewTicketFromNotification(${ticket.ticket_id}); removeNewMessageItem(${ticket.ticket_id});">
+                                                Перейти к тикету
+                                            </button>
+                                        </div>
+                                    </div>
+                                `;
+                            });
+                            content += '</div>';
+                        }
+                        
+                        document.getElementById('newMessagesContent').innerHTML = content;
+                        const modalEl = document.getElementById('newMessagesModal');
+                        const modal = new bootstrap.Modal(modalEl);
+                        modal.show();
+                        // По закрытию НЕ отмечаем как прочитанный - только при реальном просмотре
+                        modalEl.addEventListener('hidden.bs.modal', function once() {
+                            modalEl.removeEventListener('hidden.bs.modal', once);
+                            // НЕ обновляем счетчики при простом закрытии модального окна
+                        });
+                    } else {
+                        showToast('Ошибка при загрузке новых сообщений', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    showToast('Произошла ошибка при загрузке новых сообщений', 'error');
+                });
+        }
+
+        function removeNewMessageItem(ticketId) {
+            const item = document.getElementById(`nm_item_${ticketId}`);
+            if (item) {
+                item.parentNode.removeChild(item);
+                const list = document.getElementById('newMessagesList');
+                if (list && list.children.length === 0) {
+                    document.getElementById('newMessagesContent').innerHTML = '<p class="text-muted">Новых сообщений нет</p>';
+                }
+            }
+        }
+        
+        // Функция для показа метки "Новый" у тикета
+        function showNewTicketBadge(ticketId) {
+            const badge = document.getElementById(`newTicketBadge_${ticketId}`);
+            if (badge) {
+                badge.style.display = 'inline-block';
+                // Автоматически скрываем через 30 минут
+                setTimeout(() => {
+                    if (badge) {
+                        badge.style.display = 'none';
+                    }
+                }, 30 * 60 * 1000); // 30 минут
+            }
+        }
+        
+        // Функция для скрытия метки "Новый" при просмотре тикета
+        function hideNewTicketBadge(ticketId) {
+            const badge = document.getElementById(`newTicketBadge_${ticketId}`);
+            if (badge) {
+                badge.style.display = 'none';
+            }
+        }
+        
+        // Функция для перехода к тикету из уведомления
+        function viewTicketFromNotification(ticketId) {
+            // Закрываем модальное окно уведомлений
+            const modalEl = document.getElementById('newMessagesModal');
+            const modal = bootstrap.Modal.getInstance(modalEl);
+            if (modal) modal.hide();
+            
+            // Отмечаем тикет как прочитанный на сервере
+            fetch(`/api/ticket/${ticketId}/mark-read`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            }).then(r => r.json()).then(() => {
+                // Обновляем глобальные счетчики
+                checkNewNotifications();
+                // Скрываем бейдж у конкретного тикета (если есть на странице)
+                const badge = document.getElementById(`newMessagesBadge_${ticketId}`);
+                if (badge) {
+                    const countEl = badge.querySelector('.new-count');
+                    if (countEl) countEl.textContent = '0';
+                    badge.style.display = 'none';
+                }
+                // Скрываем метку "Новый" у тикета
+                const newBadge = document.getElementById(`newTicketBadge_${ticketId}`);
+                if (newBadge) {
+                    newBadge.style.display = 'none';
+                }
+            }).catch(() => {});
+            
+            // Открываем тикет (если функция доступна на странице)
+            if (typeof viewTicketDetails === 'function') {
+                viewTicketDetails(ticketId);
+            } else {
+                // Переходим на страницу тикетов и подсвечиваем по ID
+                sessionStorage.setItem('highlightTicket', String(ticketId));
+                window.location.href = '/tickets';
+            }
+        }
+        
+        // Функция для обновления счетчика новых сообщений в кнопке
+        function updateMessagesToggle(count) {
+            const toggle = document.getElementById('messagesToggle');
+            const countElement = document.getElementById('messagesCount');
+            
+            if (count > 0) {
+                toggle.style.display = 'flex';
+                countElement.textContent = count;
+                countElement.style.display = 'flex';
+            } else {
+                // Не скрываем кнопку, только обнуляем счетчик
+                countElement.textContent = '0';
+                countElement.style.display = 'none';
+            }
+        }
+        
+        // Глобальные переменные для Socket.IO и настроек
+        let socket = null;
+        let notificationSettings = {
+            notificationsEnabled: true,
+            soundsEnabled: true,
+            newTicketNotifications: true,
+            newUserNotifications: true,
+            newSubscriptionNotifications: true,
+            newMessageNotifications: true,
+            ticketSoundEnabled: true,
+            userSoundEnabled: true,
+            subscriptionSoundEnabled: true,
+            messageSoundEnabled: true
+        };
+        
+        // Принудительно включаем все уведомления для отладки
+        console.log('[DEBUG] Инициализация настроек уведомлений:', notificationSettings);
+        // Окно подавления уведомления о сообщении сразу после создания тикета
+        const NEW_TICKET_SUPPRESS_MS = 5000;
+        const suppressNewMessageForTicket = {};
+        // Отложенные таймеры показа "Новое сообщение" для предотвращения гонки с созданием тикета
+        const pendingNewMessageTimers = {};
+        
+        // Звуковые элементы (используем WAV как основной формат)
+        const sounds = {};
+        
+        // Инициализация звуков с проверкой поддержки
+        function initSounds() {
+            const soundTypes = ['ticket', 'user', 'subscription', 'message'];
+            
+            soundTypes.forEach(type => {
+                try {
+                    const audio = new Audio();
+                    audio.volume = 0.5;
+                    audio.preload = 'auto';
+                    
+                    // Для тикета используем финальный файл
+                    if (type === 'ticket') {
+                        audio.src = `/static/sounds/ticket_final.wav`;
+                    } else {
+                        // Для остальных пробуем сначала WAV, потом MP3
+                        audio.src = `/static/sounds/${type}.wav`;
+                    }
+                    
+                    // Проверяем, что аудио загружается
+                    audio.addEventListener('canplaythrough', () => {
+                        console.log(`Звук ${type} готов к воспроизведению`);
+                        sounds[type] = audio;
+                    });
+                    
+                    audio.addEventListener('error', (e) => {
+                        if (type === 'ticket') {
+                            console.log(`Ошибка загрузки звука тикета, используем user.wav как fallback`);
+                            // Используем user.wav как fallback для тикета
+                            audio.src = `/static/sounds/user.wav`;
+                            audio.load();
+                            
+                            audio.addEventListener('canplaythrough', () => {
+                                console.log(`Звук тикета (fallback) готов к воспроизведению`);
+                                sounds[type] = audio;
+                            });
+                            
+                            audio.addEventListener('error', (e2) => {
+                                console.error(`Ошибка загрузки звука тикета (fallback):`, e2);
+                            });
+                        } else {
+                            console.log(`WAV не поддерживается для ${type}, пробуем MP3`);
+                            // Пробуем MP3 как fallback
+                            audio.src = `/static/sounds/${type}.mp3`;
+                            audio.load();
+                            
+                            audio.addEventListener('canplaythrough', () => {
+                                console.log(`Звук ${type} (MP3) готов к воспроизведению`);
+                                sounds[type] = audio;
+                            });
+                            
+                            audio.addEventListener('error', (e2) => {
+                                console.error(`Ошибка загрузки звука ${type} (MP3):`, e2);
+                            });
+                        }
+                    });
+                    
+                    audio.load();
+                } catch (error) {
+                    console.error(`Ошибка создания звука ${type}:`, error);
+                }
+            });
+        }
+        
+        // Инициализируем звуки при загрузке страницы
+        initSounds();
+        
+        // CSS анимация для пульсации
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes pulse {
+                0% { transform: scale(1); opacity: 1; }
+                50% { transform: scale(1.2); opacity: 0.8; }
+                100% { transform: scale(1); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(style);
+        
+        // Инициализация Socket.IO
+        function initSocketIO() {
+            try {
+                console.log('[Socket.IO] Начинаем инициализацию...');
+                
+                // Проверяем, доступен ли Socket.IO
+                if (typeof io === 'undefined') {
+                    console.error('[Socket.IO] io не определен. Socket.IO клиент не загружен.');
+                    // Попробуем загрузить Socket.IO из CDN
+                    console.log('[Socket.IO] Пытаемся загрузить Socket.IO из CDN...');
+                    const script = document.createElement('script');
+                    script.src = 'https://cdn.socket.io/4.7.2/socket.io.min.js';
+                    script.onload = () => {
+                        console.log('[Socket.IO] Socket.IO загружен из CDN, повторная инициализация...');
+                        setTimeout(initSocketIO, 100);
+                    };
+                    script.onerror = () => {
+                        console.error('[Socket.IO] Не удалось загрузить Socket.IO из CDN');
+                        // Попробуем еще раз через некоторое время
+                        setTimeout(() => {
+                            console.log('[Socket.IO] Повторная попытка инициализации...');
+                            initSocketIO();
+                        }, 2000);
+                    };
+                    document.head.appendChild(script);
+                    return;
+                }
+                
+                // Подключаем Socket.IO клиент
+                socket = io({ 
+                    transports: ['websocket', 'polling'], 
+                    withCredentials: true,
+                    forceNew: true,
+                    timeout: 20000,
+                    path: '/socket.io/'
+                });
+                
+                socket.on('connect', () => {
+                    console.log('[Socket.IO] Подключено! ID:', socket.id);
+                });
+                
+                socket.on('connect_error', (error) => {
+                    console.error('[Socket.IO] Ошибка подключения:', error);
+                });
+                
+                socket.on('disconnect', (reason) => {
+                    console.log('[Socket.IO] Отключено:', reason);
+                });
+                
+                // Глобальный инкремент бейджа в шапке и звук
+                socket.on('tickets:badge_inc', ({ ticket_id }) => {
+                    console.log('[Socket.IO] Получено событие tickets:badge_inc:', { ticket_id });
+                    console.log('[Socket.IO] Настройки уведомлений:', notificationSettings);
+                    
+                    // Помечаем тикет как только что созданный, чтобы не показывать тут же уведомление о сообщении
+                    if (ticket_id) {
+                        suppressNewMessageForTicket[String(ticket_id)] = Date.now() + NEW_TICKET_SUPPRESS_MS;
+                        setTimeout(() => {
+                            const until = suppressNewMessageForTicket[String(ticket_id)];
+                            if (until && Date.now() >= until) {
+                                delete suppressNewMessageForTicket[String(ticket_id)];
+                            }
+                        }, NEW_TICKET_SUPPRESS_MS + 200);
+                        // Если есть отложенное уведомление о сообщении для этого тикета — отменяем
+                        const pending = pendingNewMessageTimers[String(ticket_id)];
+                        if (pending) {
+                            clearTimeout(pending);
+                            delete pendingNewMessageTimers[String(ticket_id)];
+                            console.log('[Socket.IO] Отменили отложенное уведомление о сообщении из-за нового тикета', ticket_id);
+                        }
+                    }
+                    
+                    incGlobalBadge();
+                    bumpTicketsBell();
+                    
+                    // Всегда показываем тост для новых тикетов (временно отключаем проверку настроек)
+                    console.log('[Socket.IO] Показываем тост для нового тикета');
+                    showToast('Новый тикет!', 'info', 2000);
+                    if (notificationSettings.soundsEnabled && notificationSettings.ticketSoundEnabled) {
+                        console.log('[Socket.IO] Проигрываем звук для нового тикета');
+                        playSound('ticket');
+                    }
+                    
+                    // Опционально: подсветить карточку тикета, если она видима где-то на странице
+                    incTicketCardBadge(ticket_id);
+                    // Показываем метку "Новый" у тикета в таблице
+                    showNewTicketBadge(ticket_id);
+                    // Сохраняем ID нового тикета для подсветки
+                    localStorage.setItem('newTicketId', ticket_id);
+                });
+                
+                // Уведомление о новом пользователе
+                socket.on('users:badge_inc', ({ user_id, full_name, phone, email }) => {
+                    console.log('[Socket.IO] Получено событие users:badge_inc:', { user_id, full_name, phone, email });
+                    incUsersBadge();
+                    bumpUsersBell();
+                    
+                    // Всегда показываем тост для новых пользователей
+                    console.log('[Socket.IO] Показываем тост для нового пользователя');
+                    try {
+                    showToast(`Новый пользователь: ${full_name}`, 'success', 2000);
+                        console.log('[Socket.IO] Toast показан успешно');
+                    } catch (error) {
+                        console.error('[Socket.IO] Ошибка показа toast:', error);
+                    }
+                    
+                    if (notificationSettings.soundsEnabled && notificationSettings.userSoundEnabled) {
+                        console.log('[Socket.IO] Проигрываем звук для нового пользователя');
+                        try {
+                        playSound('user');
+                        } catch (error) {
+                            console.error('[Socket.IO] Ошибка воспроизведения звука:', error);
+                        }
+                    }
+                    
+                    // Сохраняем ID нового пользователя для подсветки
+                    localStorage.setItem('newUserId', user_id);
+                });
+                
+                // Точечное событие для открытой вкладки тикета
+                socket.on('ticket:new_message', ({ ticket_id, message_id, preview, author }) => {
+                    console.log('[Socket.IO] Получено событие ticket:new_message:', { ticket_id, message_id, preview, author });
+                    const key = String(ticket_id);
+                    // Отложим показ на короткое время, чтобы успеть получить tickets:badge_inc и отменить
+                    if (pendingNewMessageTimers[key]) {
+                        clearTimeout(pendingNewMessageTimers[key]);
+                        delete pendingNewMessageTimers[key];
+                    }
+                    pendingNewMessageTimers[key] = setTimeout(() => {
+                        delete pendingNewMessageTimers[key];
+                        // Если сообщение пришло сразу после создания нового тикета — не показываем как "новое сообщение"
+                        const suppressUntil = suppressNewMessageForTicket[key];
+                        if (suppressUntil && Date.now() < suppressUntil) {
+                            console.log('[Socket.IO] Игнорируем ticket:new_message для только что созданного тикета (после задержки)', ticket_id);
+                            return;
+                        }
+                        appendMessageToOpenThread({ ticket_id, message_id, preview, author });
+                        incTicketCardBadge(ticket_id);
+                        incMessagesBadge();
+                        bumpMessagesBell();
+                        
+                        // Обновляем счетчик в реальном времени
+                        updateMessagesCount();
+                        
+                        // Всегда показываем тост для новых сообщений
+                        console.log('[Socket.IO] Показываем тост для нового сообщения');
+                        showToast(`Новое сообщение: ${preview.substring(0, 50)}...`, 'warning', 2000);
+                        if (notificationSettings.soundsEnabled && notificationSettings.messageSoundEnabled) {
+                            console.log('[Socket.IO] Проигрываем звук для нового сообщения');
+                            playSound('message');
+                        }
+                        // Обновляем бейдж новых сообщений в таблице тикетов
+                        if (typeof updateTicketNewMessagesBadge === 'function') {
+                            updateTicketNewMessagesBadge(ticket_id);
+                        }
+                    }, 600);
+                });
+                
+                // Уведомление о новой подписке
+                socket.on('subscriptions:badge_inc', ({ subscription_id, user_name, plan_name }) => {
+                    console.log('[Socket.IO] Получено событие subscriptions:badge_inc:', { subscription_id, user_name, plan_name });
+                    incSubscriptionsBadge();
+                    bumpSubscriptionsBell();
+                    
+                    // Показываем тост для новых подписок
+                    console.log('[Socket.IO] Показываем тост для новой подписки');
+                    showToast(`Новая подписка: ${user_name} - ${plan_name}`, 'info', 2000);
+                    if (notificationSettings.soundsEnabled && notificationSettings.subscriptionSoundEnabled) {
+                        console.log('[Socket.IO] Проигрываем звук для новой подписки');
+                        playSound('subscription');
+                    }
+                });
+                
+                socket.on('disconnect', () => {
+                    console.log('[Socket.IO] Отключено');
+                });
+                
+                socket.on('connect_error', (error) => {
+                    console.error('[Socket.IO] Ошибка подключения:', error);
+                });
+                
+                // Обработчик Socket.IO для новых запросов восстановления
+                socket.on('recovery:new_request', function(data) {
+                    console.log('[Socket.IO] Получено событие recovery:new_request:', data);
+                    console.log('[Socket.IO] Текущий счетчик recoveryRequestsCount:', recoveryRequestsCount);
+                    recoveryRequestsCount++;
+                    console.log('[Socket.IO] Новый счетчик recoveryRequestsCount:', recoveryRequestsCount);
+                    updateRecoveryBadge();
+                    
+                    if (notificationSettings.notificationsEnabled) {
+                        console.log('[Socket.IO] Показываем toast уведомление');
+                        showToast(`Новый запрос восстановления от ${data.username}`, 'info');
+                        playSound('message');
+                    } else {
+                        console.log('[Socket.IO] Уведомления отключены в настройках');
+                    }
+                });
+                
+            } catch (error) {
+                console.error('[Socket.IO] Ошибка при инициализации:', error);
+                // Попробуем еще раз через некоторое время
+                setTimeout(() => {
+                    console.log('[Socket.IO] Повторная попытка инициализации после ошибки...');
+                    initSocketIO();
+                }, 3000);
+            }
+        }
+        
+        // Вызови это при открытии страницы конкретного тикета
+        function joinTicket(ticketId) {
+            if (socket) {
+                socket.emit('tickets:join', { ticket_id: String(ticketId) });
+            }
+        }
+        
+        // ===== UI-утилиты =====
+        function qs(sel){ return document.querySelector(sel); }
+        
+        function incGlobalBadge() {
+            const el = document.getElementById('ticketsCount');
+            if (!el) return;
+            const n = parseInt(el.textContent || '0', 10) + 1;
+            el.textContent = String(n);
+            if (n > 0) {
+                el.style.display = 'flex';
+                el.classList.add('has-unread');
+            }
+        }
+        
+        function incTicketCardBadge(ticketId) {
+            const el = document.querySelector(`[data-ticket-id="${ticketId}"] [data-role="ticket-badge"]`);
+            if (!el) return;
+            const n = parseInt(el.textContent || '0', 10) + 1;
+            el.textContent = String(n);
+            el.classList.add('has-unread');
+            
+            // Обновляем бейдж новых сообщений в таблице тикетов
+            if (typeof updateTicketNewMessagesBadge === 'function') {
+                updateTicketNewMessagesBadge(ticketId);
+            }
+        }
+        
+        function bumpTicketsBell() {
+            const bell = qs('[data-role="tickets-bell"]');
+            if (!bell) return;
+            bell.classList.add('pulse');
+            setTimeout(() => bell.classList.remove('pulse'), 1000);
+        }
+        
+        function incUsersBadge() {
+            const el = document.getElementById('usersCount');
+            if (!el) return;
+            const n = parseInt(el.textContent || '0', 10) + 1;
+            el.textContent = String(n);
+            if (n > 0) {
+                el.style.display = 'flex';
+                el.classList.add('has-unread');
+            }
+        }
+        
+        function bumpUsersBell() {
+            const bell = qs('#usersToggle');
+            if (!bell) return;
+            bell.classList.add('pulse');
+            setTimeout(() => bell.classList.remove('pulse'), 1000);
+        }
+        
+        function incMessagesBadge() {
+            const el = document.getElementById('messagesCount');
+            if (!el) return;
+            const n = parseInt(el.textContent || '0', 10) + 1;
+            el.textContent = String(n);
+            if (n > 0) {
+                el.style.display = 'flex';
+                el.classList.add('has-unread');
+            }
+        }
+        
+        function incSubscriptionsBadge() {
+            const el = document.getElementById('subscriptionsCount');
+            if (!el) return;
+            const n = parseInt(el.textContent || '0', 10) + 1;
+            el.textContent = String(n);
+            if (n > 0) {
+                el.style.display = 'flex';
+                el.classList.add('has-unread');
+            }
+        }
+        
+        function bumpSubscriptionsBell() {
+            const bell = qs('[data-role="subscriptions-bell"]');
+            if (!bell) return;
+            bell.classList.add('pulse');
+            setTimeout(() => bell.classList.remove('pulse'), 1000);
+        }
+        
+        // Функция для обновления счетчика сообщений
+        function updateMessagesCount() {
+            fetch('/api/notifications/messages-count')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const el = document.getElementById('messagesCount');
+                        if (el) {
+                            const count = data.count || 0;
+                            el.textContent = String(count);
+                            if (count > 0) {
+                                el.style.display = 'flex';
+                                el.classList.add('has-unread');
+                            } else {
+                                el.style.display = 'none';
+                                el.classList.remove('has-unread');
+                            }
+                        }
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка при обновлении счетчика сообщений:', error);
+                });
+        }
+        
+        function incSubscriptionsBadge() {
+            const el = document.getElementById('subscriptionsCount');
+            if (!el) return;
+            const n = parseInt(el.textContent || '0', 10) + 1;
+            el.textContent = String(n);
+            if (n > 0) {
+                el.style.display = 'flex';
+                el.classList.add('has-unread');
+            }
+        }
+        
+        function bumpMessagesBell() {
+            const bell = qs('#messagesToggle');
+            if (!bell) return;
+            bell.classList.add('pulse');
+            setTimeout(() => bell.classList.remove('pulse'), 1000);
+        }
+        
+        function bumpSubscriptionsBell() {
+            const bell = qs('#subscriptionsToggle');
+            if (!bell) return;
+            bell.classList.add('pulse');
+            setTimeout(() => bell.classList.remove('pulse'), 1000);
+        }
+        
+        // Функция для обновления бейджа новых сообщений в таблице тикетов
+        function updateTicketNewMessagesBadge(ticketId) {
+            const badge = document.getElementById(`newMessagesBadge_${ticketId}`);
+            if (!badge) return;
+            
+            const countEl = badge.querySelector('.new-count');
+            if (!countEl) return;
+            
+            const currentCount = parseInt(countEl.textContent || '0', 10);
+            const newCount = currentCount + 1;
+            countEl.textContent = String(newCount);
+            badge.style.display = 'inline-block';
+            
+            // Подсвечиваем строку тикета
+            const ticketRow = document.querySelector(`tr[data-ticket-id="${ticketId}"]`);
+            if (ticketRow) {
+                ticketRow.classList.add('new-item-highlight');
+                setTimeout(() => ticketRow.classList.remove('new-item-highlight'), 5000);
+            }
+        }
+        
+        // Функция для подсветки новых элементов
+        function highlightNewElement(elementId, type) {
+            const element = document.getElementById(elementId);
+            if (!element) return;
+            
+            // Добавляем класс для подсветки
+            element.classList.add('new-item-highlight');
+            
+            // Добавляем метку "Новый"
+            const newLabel = document.createElement('span');
+            newLabel.className = 'new-label';
+            newLabel.textContent = 'Новый';
+            newLabel.style.cssText = `
+                position: absolute;
+                top: -5px;
+                right: -5px;
+                background: #dc3545;
+                color: white;
+                padding: 2px 6px;
+                border-radius: 10px;
+                font-size: 0.7rem;
+                font-weight: bold;
+                z-index: 10;
+            `;
+            
+            element.style.position = 'relative';
+            element.appendChild(newLabel);
+            
+            // Убираем подсветку через 5 секунд
+            setTimeout(() => {
+                element.classList.remove('new-item-highlight');
+                if (newLabel.parentNode) {
+                    newLabel.parentNode.removeChild(newLabel);
+                }
+            }, 5000);
+        }
+        
+        // ===== Звук (обход запрета автоплея) =====
+        const ding = new Audio('/static/sounds/new.wav');
+        ding.preload = 'auto';
+        // «Разрешаем» звук первым кликом
+        document.addEventListener('click', () => {
+            ding.play().then(() => ding.pause()).catch(() => {});
+        }, { once: true });
+        
+        function playDing() {
+            try {
+                ding.currentTime = 0;
+                ding.play().catch(() => {});
+            } catch (e) {}
+        }
+        
+        // ===== Заглушка: если нужно, допиши реальную подстановку в открытый тред =====
+        function appendMessageToOpenThread({ ticket_id, message_id, preview, author }) {
+            const box = document.querySelector('[data-role="open-thread"]');
+            if (!box) return;
+            const div = document.createElement('div');
+            div.className = 'msg';
+            div.textContent = (author === 'operator' ? 'Оператор: ' : 'Клиент: ') + (preview || 'Новое сообщение');
+            box.appendChild(div);
+        }
+        
+        // Воспроизведение звука с проверкой автовоспроизведения
+        function playSound(soundType) {
+            try {
+                if (sounds[soundType]) {
+                    sounds[soundType].currentTime = 0;
+                    sounds[soundType].play().catch(error => {
+                        console.error('Ошибка воспроизведения звука:', error);
+                        // Если браузер блокирует автовоспроизведение, показываем визуальное уведомление
+                        if (error.name === 'NotAllowedError') {
+                            console.log('Браузер заблокировал автовоспроизведение, показываем визуальное уведомление');
+                        showVisualNotification(soundType);
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Ошибка при воспроизведении звука:', error);
+                showVisualNotification(soundType);
+            }
+        }
+        
+        // Визуальное уведомление если звук не работает
+        function showVisualNotification(type) {
+            const colors = {
+                'ticket': '#dc3545',
+                'user': '#28a745', 
+                'message': '#ffc107',
+                'subscription': '#17a2b8'
+            };
+            
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                width: 50px;
+                height: 50px;
+                background: ${colors[type] || '#007bff'};
+                border-radius: 50%;
+                z-index: 9999;
+                animation: pulse 1s ease-in-out;
+                box-shadow: 0 0 20px ${colors[type] || '#007bff'};
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                if (notification.parentNode) {
+                    notification.parentNode.removeChild(notification);
+                }
+            }, 1000);
+        }
+        
+        // Проверка новых элементов при загрузке страницы
+        function checkNewElements() {
+            const newTicketId = localStorage.getItem('newTicketId');
+            const newUserId = localStorage.getItem('newUserId');
+            
+            if (newTicketId) {
+                // Ищем элемент тикета и подсвечиваем его
+                const ticketElement = document.querySelector(`[data-ticket-id="${newTicketId}"]`);
+                if (ticketElement) {
+                    highlightNewElement(ticketElement.id || `ticket-${newTicketId}`, 'ticket');
+                }
+                localStorage.removeItem('newTicketId');
+            }
+            
+            if (newUserId) {
+                // Ищем элемент пользователя и подсвечиваем его
+                const userElement = document.querySelector(`[data-user-id="${newUserId}"]`);
+                if (userElement) {
+                    highlightNewElement(userElement.id || `user-${newUserId}`, 'user');
+                }
+                localStorage.removeItem('newUserId');
+            }
+        }
+        
+        // Вызываем проверку при загрузке страницы
+        document.addEventListener('DOMContentLoaded', function() {
+            setTimeout(checkNewElements, 1000); // Небольшая задержка для загрузки контента
+        });
+        
+        // Функция для перехода к тикетам с подсветкой
+        function goToTicketsWithHighlight() {
+            const newTicketId = localStorage.getItem('newTicketId');
+            if (newTicketId) {
+                // Сохраняем флаг для подсветки на странице тикетов
+                sessionStorage.setItem('highlightTicket', newTicketId);
+            }
+            window.location.href = '/tickets';
+        }
+        
+        // Функция для перехода к конкретному тикету с подсветкой
+        function goToTicketWithHighlight(ticketId) {
+            // Сохраняем ID тикета для подсветки
+            sessionStorage.setItem('highlightTicket', String(ticketId));
+            
+            // Отмечаем тикеты как просмотренные на сервере
+            fetch('/api/notifications/mark-viewed', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ type: 'tickets' })
+            }).then(() => {
+                // Сбрасываем бейджи только при реальном переходе
+                updateNotificationsToggle('tickets', 0);
+                updateNotification('tickets', 0);
+            }).catch(() => {});
+            
+            // Закрываем модальное окно
+            const modal = bootstrap.Modal.getInstance(document.getElementById('newTicketsModal'));
+            if (modal) modal.hide();
+            // Переходим на страницу тикетов
+            window.location.href = '/tickets';
+        }
+        
+        // Функции для модальных окон
+        
+        
+        function showNewTicketsModal() {
+            // Показываем модальное окно с новыми тикетами
+            const modal = new bootstrap.Modal(document.getElementById('newTicketsModal'));
+            modal.show();
+        }
+        
+        
+        // Функция для обновления счетчиков уведомлений (старые кнопки сбоку - больше не используются)
+        function updateNotificationsToggle(type, count) {
+            // Эта функция больше не нужна, так как старые кнопки удалены
+            // Оставляем пустой, чтобы не ломать существующие вызовы
+            console.log('updateNotificationsToggle called but ignored:', type, count);
+        }
+        
+        // Функции для показа модальных окон уведомлений
+        function showNewTicketsModal() {
+            fetch('/api/notifications/new-tickets')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        let content = '';
+                        if (data.tickets && data.tickets.length > 0) {
+                            content = `<p class="mb-3">У вас ${data.tickets.length} новых тикетов с момента последнего просмотра:</p>`;
+                            content += '<div class="list-group">';
+                            data.tickets.forEach(ticket => {
+                                content += `
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong>Тикет #${ticket.id}</strong><br>
+                                            <small class="text-muted">От: ${ticket.user_name || 'Неизвестно'}</small><br>
+                                            <small class="text-muted">Тема: ${ticket.subject || 'Без темы'}</small>
+                                        </div>
+                                        <button onclick="goToTicketWithHighlight(${ticket.id})" class="btn btn-primary btn-sm">Перейти к тикету</button>
+                                    </div>
+                                `;
+                            });
+                            content += '</div>';
+                        } else {
+                            content = '<p class="text-muted">Новых тикетов нет</p>';
+                        }
+                        document.getElementById('newTicketsContent').innerHTML = content;
+                        new bootstrap.Modal(document.getElementById('newTicketsModal')).show();
+                        
+                        // НЕ отмечаем как просмотренные при открытии модального окна
+                        // Бейджи будут сброшены только при реальном переходе к тикету
+                    }
+                });
+        }
+        
+        function showNewUsersModal() {
+            console.log('showNewUsersModal called');
+            // Сразу сбрасываем счетчик при открытии модалки
+            updateNotificationsToggle('users', 0);
+            updateNotification('users', 0);
+            
+            fetch('/api/users/new')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        let content = '';
+                        if (data.users && data.users.length > 0) {
+                            content = `<p class="mb-3">Зарегистрировано ${data.users.length} новых пользователей с момента последнего просмотра.</p>`;
+                            content += '<div class="list-group">';
+                            data.users.forEach(u => {
+                                content += `
+                                    <div class="list-group-item d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <strong>${u.full_name || 'Не указано'}</strong><br>
+                                            <small class="text-muted">Telegram ID: ${u.telegram_id}</small>
+                                        </div>
+                                        <button onclick="showUserProfile(${u.id})" class="btn btn-primary btn-sm">Открыть профиль</button>
+                                    </div>
+                                `;
+                            });
+                            content += '</div>';
+                        } else {
+                            content = '<p class="text-muted">Новых пользователей нет</p>';
+                        }
+                        document.getElementById('newUsersContent').innerHTML = content;
+                        new bootstrap.Modal(document.getElementById('newUsersModal')).show();
+                        
+                        // Отмечаем как просмотренные
+                        if (data.users && data.users.length > 0) {
+                            fetch('/api/notifications/mark-viewed', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({ type: 'users' })
+                            });
+                        }
+                    }
+                });
+        }
+        
+        function showNewSubscriptionsModal() {
+            fetch('/api/notifications/count')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        let content = '';
+                        if (data.subscriptions > 0) {
+                            content = `<p>Активировано ${data.subscriptions} новых подписок с момента последнего просмотра.</p>`;
+                        } else {
+                            content = '<p class="text-muted">Новых подписок нет</p>';
+                        }
+                        document.getElementById('newSubscriptionsContent').innerHTML = content;
+                        new bootstrap.Modal(document.getElementById('newSubscriptionsModal')).show();
+                        
+                        // Отмечаем как просмотренные
+                        if (data.subscriptions > 0) {
+                            fetch('/api/notifications/mark-viewed', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+                                body: JSON.stringify({ type: 'subscriptions' })
+                            }).then(() => {
+                                updateNotificationsToggle('subscriptions', 0);
+                                updateNotification('subscriptions', 0);
+                            });
+                        }
+                    }
+                });
+        }
+        
+        // Функции для работы с настройками уведомлений
+        function showUserProfile(userId) {
+            // Закрываем модалку новых пользователей
+            const newUsersModal = bootstrap.Modal.getInstance(document.getElementById('newUsersModal'));
+            if (newUsersModal) {
+                newUsersModal.hide();
+            }
+            
+            // Небольшая задержка для корректного закрытия предыдущей модалки
+            setTimeout(() => {
+                // Отмечаем пользователя как просмотренного (как в viewUserDetails)
+                fetch(`/api/user/${userId}/mark-viewed`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                }).then(() => {
+                    // Обновляем счетчик новых пользователей
+                    const notificationElement = document.getElementById('usersNotification');
+                    if (notificationElement) {
+                        const currentCount = parseInt(notificationElement.textContent || '0');
+                        const newCount = Math.max(0, currentCount - 1);
+                        updateNotification('users', newCount);
+                    }
+                });
+                
+                // Открываем модалку профиля пользователя (используем тот же API что и на странице пользователей)
+                fetch(`/api/user/${userId}`)
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        if (data.success) {
+                            const user = data.user;
+                            const content = `
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <h6>Основная информация</h6>
+                                        <p><strong>ID:</strong> ${user.id}</p>
+                                        <p><strong>Имя:</strong> ${user.full_name || 'Не указано'}</p>
+                                        <p><strong>Telegram ID:</strong> ${user.telegram_id}</p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <h6>Статистика</h6>
+                                        <p><strong>Бонусные монеты:</strong> <span class="badge bg-warning">${user.bonus_coins} 🪙</span></p>
+                                        <p><strong>Реферальный код:</strong> <code>${user.referral_code}</code></p>
+                                        <p><strong>Приглашен от:</strong> ${user.referred_by || 'Нет'}</p>
+                                        <p><strong>Количество рефералов:</strong> <span class="badge bg-info">${user.referrals_count || 0} приглашенных</span></p>
+                                        <p><strong>Первая покупка:</strong> ${user.has_made_first_purchase ? 'Да' : 'Нет'}</p>
+                                        <p><strong>Дата регистрации:</strong> ${new Date(user.created_at).toLocaleString()}</p>
+                                    </div>
+                                </div>
+                            `;
+                            document.getElementById('userDetailsContent').innerHTML = content;
+                            new bootstrap.Modal(document.getElementById('userDetailsModal')).show();
+                            
+                            // Сбрасываем уведомление о новом пользователе после просмотра профиля
+                            updateNotificationsToggle('users', 0);
+                            updateNotification('users', 0);
+                        } else {
+                            console.error('Ошибка получения данных пользователя:', data.error || data.message);
+                            alert('Ошибка получения данных пользователя: ' + (data.error || data.message || 'Неизвестная ошибка'));
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Ошибка запроса:', error);
+                        if (error.message.includes('HTTP 302')) {
+                            alert('Ошибка авторизации. Пожалуйста, войдите в систему заново.');
+                        } else {
+                            alert('Ошибка при получении данных пользователя: ' + error.message);
+                        }
+                    });
+            }, 300);
+        }
+        
+        function showNotificationSettings() {
+            new bootstrap.Modal(document.getElementById('notificationSettingsModal')).show();
+        }
+        
+        // Функция для тестирования звуков
+        function testSound(soundType) {
+            console.log(`Тестируем звук: ${soundType}`);
+            
+            if (sounds[soundType]) {
+                console.log(`Звук ${soundType} найден, воспроизводим...`);
+                playSound(soundType);
+            } else {
+                console.error(`Звук ${soundType} не найден`);
+                showToast(`Звук ${soundType} не загружен`, 'error');
+            }
+        }
+        
+        function loadNotificationSettings() {
+            // Загружаем настройки из localStorage
+            const saved = localStorage.getItem('notificationSettings');
+            if (saved) {
+                notificationSettings = JSON.parse(saved);
+            }
+            
+            // Применяем настройки к чекбоксам
+            document.getElementById('notificationsEnabled').checked = notificationSettings.notificationsEnabled;
+            document.getElementById('soundsEnabled').checked = notificationSettings.soundsEnabled;
+            document.getElementById('newTicketNotifications').checked = notificationSettings.newTicketNotifications;
+            document.getElementById('newUserNotifications').checked = notificationSettings.newUserNotifications;
+            document.getElementById('newSubscriptionNotifications').checked = notificationSettings.newSubscriptionNotifications;
+            document.getElementById('newMessageNotifications').checked = notificationSettings.newMessageNotifications;
+            document.getElementById('ticketSoundEnabled').checked = notificationSettings.ticketSoundEnabled;
+            document.getElementById('userSoundEnabled').checked = notificationSettings.userSoundEnabled;
+            document.getElementById('subscriptionSoundEnabled').checked = notificationSettings.subscriptionSoundEnabled;
+            document.getElementById('messageSoundEnabled').checked = notificationSettings.messageSoundEnabled;
+        }
+        
+        function saveNotificationSettings() {
+            // Собираем настройки из чекбоксов
+            notificationSettings.notificationsEnabled = document.getElementById('notificationsEnabled').checked;
+            notificationSettings.soundsEnabled = document.getElementById('soundsEnabled').checked;
+            notificationSettings.newTicketNotifications = document.getElementById('newTicketNotifications').checked;
+            notificationSettings.newUserNotifications = document.getElementById('newUserNotifications').checked;
+            notificationSettings.newSubscriptionNotifications = document.getElementById('newSubscriptionNotifications').checked;
+            notificationSettings.newMessageNotifications = document.getElementById('newMessageNotifications').checked;
+            notificationSettings.ticketSoundEnabled = document.getElementById('ticketSoundEnabled').checked;
+            notificationSettings.userSoundEnabled = document.getElementById('userSoundEnabled').checked;
+            notificationSettings.subscriptionSoundEnabled = document.getElementById('subscriptionSoundEnabled').checked;
+            notificationSettings.messageSoundEnabled = document.getElementById('messageSoundEnabled').checked;
+            
+            // Сохраняем в localStorage
+            localStorage.setItem('notificationSettings', JSON.stringify(notificationSettings));
+            
+            // Сохраняем на сервере
+            fetch('/api/notifications/settings', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(notificationSettings)
+            }).then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast('Настройки сохранены', 'success');
+                    bootstrap.Modal.getInstance(document.getElementById('notificationSettingsModal')).hide();
+                } else {
+                    showToast('Ошибка при сохранении настроек', 'error');
+                }
+            }).catch(error => {
+                console.error('Ошибка:', error);
+                showToast('Ошибка при сохранении настроек', 'error');
+            });
+        }
+        
+        /**
+         * Заменяет стандартные alert на красивые уведомления
+         */
+        window.originalAlert = window.alert;
+        window.alert = function(message) {
+            showToast(message, 'info');
+        };
+        
+        /**
+         * Показывает уведомление об ошибке
+         */
+        function showError(message) {
+            showToast(message, 'error');
+        }
+        
+        /**
+         * Показывает уведомление об успешном действии
+         */
+        function showSuccess(message) {
+            showToast(message, 'success');
+        }
+        
+        /**
+         * Показывает предупреждение
+         */
+        function showWarning(message) {
+            showToast(message, 'warning');
+        }
+        
+        /**
+         * Показывает информационное сообщение
+         */
+        function showInfo(message) {
+            showToast(message, 'info');
+        }
+        
+        // ===== Функции для запросов восстановления =====
+        
+        let recoveryRequestsCount = 0;
+        
+        function showRecoveryRequestsModal() {
+            loadRecoveryRequests();
+            const modal = new bootstrap.Modal(document.getElementById('recoveryRequestsModal'));
+            modal.show();
+            
+            // Инициализируем поиск после показа модального окна
+            setTimeout(() => {
+                setupRecoverySearch();
+            }, 100);
+        }
+        
+        function loadRecoveryRequests() {
+            fetch('/api/recovery/requests')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        displayRecoveryRequests(data.requests);
+                    } else {
+                        showToast('Ошибка загрузки запросов', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    showToast('Ошибка загрузки запросов', 'error');
+                });
+        }
+        
+        function displayRecoveryRequests(requests) {
+            const tbody = document.getElementById('recoveryRequestsTable');
+            tbody.innerHTML = '';
+            
+            requests.forEach(request => {
+                const row = document.createElement('tr');
+                const statusClass = getStatusClass(request.status);
+                const requestTypeText = getRequestTypeText(request.request_type);
+                
+
+                
+                row.innerHTML = `
+                    <td style="font-size: 0.8rem;">${request.id}</td>
+                    <td style="font-size: 0.8rem;"><strong>${request.username}</strong></td>
+                    <td style="font-size: 0.8rem;"><span class="badge bg-info" style="font-size: 0.7rem;">${requestTypeText}</span></td>
+                    <td style="font-size: 0.8rem;">${request.reason}</td>
+                    <td style="font-size: 0.8rem;">${request.contact}</td>
+                    <td style="font-size: 0.8rem;"><span class="badge ${statusClass}" style="font-size: 0.7rem;">${getStatusText(request.status)}</span></td>
+                    <td style="font-size: 0.8rem;">${new Date(request.created_at).toLocaleString('ru-RU')}</td>
+                    <td style="font-size: 0.8rem;">
+                        ${request.status === 'pending' ? `
+                            <button class="btn btn-sm btn-success" onclick="processRecoveryRequest(${request.id}, 'approve')" title="Разрешить">
+                                <i class="fas fa-check"></i>
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="processRecoveryRequest(${request.id}, 'reject')" title="Отклонить">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        ` : ''}
+                        ${request.admin_notes ? `<button class="btn btn-sm btn-outline-info" onclick="showNotes('${request.admin_notes}')" title="Заметки"><i class="fas fa-sticky-note"></i></button>` : ''}
+                        <button class="btn btn-sm btn-outline-danger" onclick="showDeleteConfirmation(${request.id})" title="Удалить">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+        
+        function getStatusClass(status) {
+            switch (status) {
+                case 'pending': return 'bg-warning';
+                case 'approved': return 'bg-success';
+                case 'approve': return 'bg-success';
+                case 'rejected': return 'bg-danger';
+                case 'reject': return 'bg-danger';
+                case 'completed': return 'bg-info';
+                default: return 'bg-secondary';
+            }
+        }
+        
+        function getStatusText(status) {
+            switch (status) {
+                case 'pending': return 'Ожидает';
+                case 'approved': return 'Разрешен';
+                case 'approve': return 'Разрешен';
+                case 'rejected': return 'Отклонен';
+                case 'reject': return 'Отклонен';
+                case 'completed': return 'Завершен';
+                default: return status;
+            }
+        }
+        
+        function getRequestTypeText(type) {
+            switch (type) {
+                case 'admin': return 'Доступ';
+                case 'password': return 'Сброс пароля';
+                case '2fa': return 'Сброс 2FA';
+                default: return type;
+            }
+        }
+        
+        function processRecoveryRequest(requestId, action) {
+            showNotesModal(requestId, action);
+        }
+        
+        function showNotesModal(requestId, action) {
+            const actionText = action === 'approve' ? 'одобрить' : 'отклонить';
+            const modal = new bootstrap.Modal(document.getElementById('notesModal'));
+            document.getElementById('notesModalTitle').textContent = `Заметки для ${actionText} запроса`;
+            document.getElementById('notesTextarea').value = '';
+            document.getElementById('notesForm').onsubmit = function(e) {
+                e.preventDefault();
+                const notes = document.getElementById('notesTextarea').value;
+                submitRecoveryRequest(requestId, action, notes);
+                modal.hide();
+            };
+            modal.show();
+        }
+        
+        function submitRecoveryRequest(requestId, action, notes) {
+            fetch(`/api/recovery/request/${requestId}/process`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    action: action,
+                    notes: notes || ''
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(`Запрос ${action === 'approve' ? 'одобрен' : 'отклонен'}`, 'success');
+                    loadRecoveryRequests(); // Перезагружаем список
+                } else {
+                    showToast('Ошибка обработки запроса', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Ошибка:', error);
+                showToast('Ошибка обработки запроса', 'error');
+            });
+        }
+        
+        function showNotes(notes) {
+            const modal = new bootstrap.Modal(document.getElementById('viewNotesModal'));
+            document.getElementById('viewNotesContent').textContent = notes;
+            modal.show();
+        }
+        
+
+        
+        function updateRecoveryBadge() {
+            const badge = document.getElementById('recoveryCount');
+            if (recoveryRequestsCount > 0) {
+                badge.textContent = recoveryRequestsCount;
+                badge.style.display = 'inline-block';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+        
+        // Функция для загрузки начального количества запросов восстановления
+        function loadRecoveryRequestsCount() {
+            fetch('/api/recovery/requests')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        // Подсчитываем количество запросов со статусом 'pending'
+                        const pendingCount = data.requests.filter(req => req.status === 'pending').length;
+                        recoveryRequestsCount = pendingCount;
+                        updateRecoveryBadge();
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка загрузки количества запросов восстановления:', error);
+                });
+        }
+        
+        // Функция поиска в таблице запросов восстановления
+        function setupRecoverySearch() {
+            const searchInput = document.getElementById('recoverySearchInput');
+            if (searchInput) {
+                searchInput.addEventListener('input', function() {
+                    const searchTerm = this.value.toLowerCase();
+                    const table = document.getElementById('recoveryRequestsTable');
+                    const rows = table.getElementsByTagName('tr');
+                    
+                    for (let row of rows) {
+                        const text = row.textContent.toLowerCase();
+                        if (text.includes(searchTerm)) {
+                            row.style.display = '';
+                        } else {
+                            row.style.display = 'none';
+                        }
+                    }
+                });
+            }
+        }
+        
+        // Переменная для хранения ID запроса для удаления
+        var recoveryRequestToDelete = null;
+        
+        // Функция показа модального окна подтверждения удаления
+        function showDeleteConfirmation(requestId) {
+            window.recoveryRequestToDelete = requestId;
+            const modal = new bootstrap.Modal(document.getElementById('deleteRecoveryModal'));
+            modal.show();
+        }
+        
+        // Функция подтверждения удаления запроса восстановления
+        function confirmDeleteRecovery() {
+            if (window.recoveryRequestToDelete) {
+                fetch(`/api/recovery/request/${window.recoveryRequestToDelete}/delete`, {
+                    method: 'DELETE'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast('Запрос удален', 'success');
+                        loadRecoveryRequests(); // Перезагружаем список
+                        bootstrap.Modal.getInstance(document.getElementById('deleteRecoveryModal')).hide();
+                    } else {
+                        showToast('Ошибка удаления запроса', 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    showToast('Ошибка удаления запроса', 'error');
+                });
+            }
+        }
+    </script>
+    
+    {% block scripts %}{% endblock %}
+</body>
+</html>
